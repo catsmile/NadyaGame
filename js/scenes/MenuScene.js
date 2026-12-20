@@ -71,7 +71,7 @@ class MenuScene extends Phaser.Scene {
         this.spawnMenuInvaders();
 
         // Bouncing title
-        const title1 = this.add.text(cx, cy - 220, 'NADYA & MARK', {
+        const title1 = this.add.text(cx, cy - 160, 'NADYA & MARK', {
             fontSize: '30px',
             fontFamily: FONT, padding: FONT_PAD,
             color: '#f83800',
@@ -88,7 +88,7 @@ class MenuScene extends Phaser.Scene {
             ease: 'Sine.easeInOut'
         });
 
-        const title2 = this.add.text(cx, cy - 165, 'SUPER ADVENTURE', {
+        const title2 = this.add.text(cx, cy - 114, 'SUPER ADVENTURE', {
             fontSize: '16px',
             fontFamily: FONT, padding: FONT_PAD,
             color: '#f8b800',
@@ -169,11 +169,12 @@ class MenuScene extends Phaser.Scene {
         }
 
         // Mode selection — at the top so it's always visible
-        const modeY = 20;
-        this.modeLineHeight = 24;
+        const modeY = 8;
+        this.modeTop = modeY;
+        this.modeLineHeight = 22;
 
-        // Dark background panel behind mode selection
-        this.add.rectangle(cx, modeY + 60, 340, 130, 0x000000, 0.6).setDepth(9);
+        // Dark background panel behind mode selection (opaque enough to hide flying invaders)
+        this.add.rectangle(cx, modeY + 56, 340, 116, 0x08101c, 0.93).setDepth(9);
 
         this.add.text(cx, modeY + 10, 'SELECT MODE', {
             fontSize: '10px',
@@ -184,13 +185,28 @@ class MenuScene extends Phaser.Scene {
         const optStyle = { fontSize: '11px', fontFamily: FONT, padding: FONT_PAD, color: '#fcfcfc' };
         this.options = [];
 
-        this.options[0] = this.add.text(cx, modeY + 34, '1 PLAYER', optStyle).setOrigin(0.5).setDepth(10);
-        this.options[1] = this.add.text(cx, modeY + 34 + this.modeLineHeight, '1P NO HUNGER', optStyle).setOrigin(0.5).setDepth(10);
-        this.options[2] = this.add.text(cx, modeY + 34 + this.modeLineHeight * 2, '2 PLAYERS', optStyle).setOrigin(0.5).setDepth(10);
-        this.options[3] = this.add.text(cx, modeY + 34 + this.modeLineHeight * 3, '2P NO HUNGER', optStyle).setOrigin(0.5).setDepth(10);
+        this.options[0] = this.add.text(cx, modeY + 32, '1 PLAYER', optStyle).setOrigin(0.5).setDepth(10);
+        this.options[1] = this.add.text(cx, modeY + 32 + this.modeLineHeight, '1P NO HUNGER', optStyle).setOrigin(0.5).setDepth(10);
+        this.options[2] = this.add.text(cx, modeY + 32 + this.modeLineHeight * 2, '2 PLAYERS', optStyle).setOrigin(0.5).setDepth(10);
+        this.options[3] = this.add.text(cx, modeY + 32 + this.modeLineHeight * 3, '2P NO HUNGER', optStyle).setOrigin(0.5).setDepth(10);
+
+        // All modes are tappable (large invisible zones; a tap selects and starts).
+        const startFromTap = index => {
+            this.selected = index;
+            this.updateSelection();
+            this.updateControlsHint();
+            this.startGame();
+        };
+        this.options.forEach((opt, index) => {
+            const zone = this.add.zone(cx, modeY + 32 + index * this.modeLineHeight, 340, this.modeLineHeight)
+                .setOrigin(0.5)
+                .setDepth(11)
+                .setInteractive({ useHandCursor: true });
+            zone.on('pointerdown', () => startFromTap(index));
+        });
 
         // Selection arrow
-        this.arrow = this.add.text(cx - 110, modeY + 34, '\u25B6', {
+        this.arrow = this.add.text(cx - 110, modeY + 32, '\u25B6', {
             fontSize: '10px',
             fontFamily: FONT, padding: FONT_PAD,
             color: '#f8b800'
@@ -208,7 +224,7 @@ class MenuScene extends Phaser.Scene {
         this.updateSelection();
 
         // Controls hint
-        const ctrlY = cy + 100;
+        const ctrlY = cy + 95;
         this.controlsText = this.add.text(cx, ctrlY, '', {
             fontSize: '7px',
             fontFamily: FONT, padding: FONT_PAD,
@@ -219,12 +235,24 @@ class MenuScene extends Phaser.Scene {
 
         this.updateControlsHint();
 
+        // Best score (persisted locally)
+        const best = Storage.bestScore();
+        if (best > 0) {
+            this.add.text(cx, cy + 135, 'BEST ' + String(best).padStart(6, '0'), {
+                fontSize: '8px',
+                fontFamily: FONT, padding: FONT_PAD,
+                color: '#f8b800'
+            }).setOrigin(0.5).setDepth(10);
+        }
+
         // Start prompt
-        const startText = this.add.text(cx, cy + 180, 'PRESS ENTER OR SPACE', {
+        const touchDevice = TouchControls.isTouchDevice();
+        const startText = this.add.text(cx, cy + 180, touchDevice ? 'TAP A MODE TO START' : 'PRESS ENTER OR SPACE', {
             fontSize: '10px',
             fontFamily: FONT, padding: FONT_PAD,
             color: '#50d848'
         }).setOrigin(0.5).setDepth(10);
+        startText.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.startGame());
 
         this.tweens.add({
             targets: startText,
@@ -251,8 +279,7 @@ class MenuScene extends Phaser.Scene {
     }
 
     updateSelection() {
-        const modeY = 20;
-        this.arrow.y = modeY + 34 + this.selected * this.modeLineHeight;
+        this.arrow.y = this.modeTop + 32 + this.selected * this.modeLineHeight;
         this.options.forEach((opt, i) => {
             opt.setColor(this.selected === i ? '#f8b800' : '#888888');
         });
@@ -261,15 +288,22 @@ class MenuScene extends Phaser.Scene {
     updateControlsHint() {
         const is1P = this.selected <= 1;
         const noHunger = this.selected === 1 || this.selected === 3;
-        if (is1P) {
+        const tail = noHunger ? '\nRelaxed mode - no hunger!' : '\nHunt Goombas for Food!';
+        if (TouchControls.isTouchDevice()) {
+            if (is1P) {
+                this.controlsText.setText('TOUCH: LEFT / RIGHT  JUMP  FIRE\nBLOCK  BREAK' + tail);
+            } else {
+                this.controlsText.setText(
+                    'P1: touch buttons or AD+SPACE  W/E/Q\nP2: Arrows+Num0  UP/Num1/Num3' + tail
+                );
+            }
+        } else if (is1P) {
             this.controlsText.setText(
-                'AD: Move  SPACE: Jump  W: Shoot\nE: Place Block  Q: Break Block' +
-                (noHunger ? '\nRelaxed mode - no hunger!' : '\nHunt Goombas for Food!')
+                'AD: Move  SPACE: Jump  W: Shoot\nE: Place Block  Q: Break Block' + tail
             );
         } else {
             this.controlsText.setText(
-                'P1: AD+SPACE  W:Shoot  E:Place  Q:Break\nP2: Arrows+Num0  UP:Shoot  Num1:Place  Num3:Break' +
-                (noHunger ? '\nRelaxed mode - no hunger!' : '\nHunt Goombas for Food!')
+                'P1: AD+SPACE  W:Shoot  E:Place  Q:Break\nP2: Arrows+Num0  UP:Shoot  Num1:Place  Num3:Break' + tail
             );
         }
     }

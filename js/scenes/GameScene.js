@@ -37,6 +37,12 @@ class GameScene extends Phaser.Scene {
 
         // Input
         this.inputManager = new InputManager(this);
+        TouchControls.releaseAll();
+        if (TouchControls.isTouchDevice()) document.body.classList.add('touch-game');
+        this.events.once('shutdown', () => {
+            TouchControls.releaseAll();
+            document.body.classList.remove('touch-game');
+        });
 
         // Camera
         const mapWidth = LEVEL_COLS * TILE;
@@ -940,7 +946,9 @@ class GameScene extends Phaser.Scene {
                 this.scene.start('GameOverScene', {
                     win: true,
                     score: this.score,
-                    coins: this.coinCount
+                    coins: this.coinCount,
+                    playerCount: this.playerCount,
+                    noHunger: this.noHunger
                 });
             });
         }
@@ -1011,7 +1019,9 @@ class GameScene extends Phaser.Scene {
             this.scene.start('GameOverScene', {
                 win: false,
                 score: this.score,
-                coins: this.coinCount
+                coins: this.coinCount,
+                playerCount: this.playerCount,
+                noHunger: this.noHunger
             });
         });
     }

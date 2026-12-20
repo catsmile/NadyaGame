@@ -4,14 +4,18 @@ class GameOverScene extends Phaser.Scene {
     }
 
     init(data) {
-        this.win = data.win || false;
-        this.finalScore = data.score || 0;
-        this.finalCoins = data.coins || 0;
+        this.win = (data && data.win) || false;
+        this.finalScore = (data && data.score) || 0;
+        this.finalCoins = (data && data.coins) || 0;
+        // Preserve the mode on restart (previously restart silently switched to 2P).
+        this.playerCount = (data && data.playerCount) || 2;
+        this.noHunger = !!(data && data.noHunger);
     }
 
     create() {
         const cx = GAME_WIDTH / 2;
         const cy = GAME_HEIGHT / 2;
+        const touchDevice = TouchControls.isTouchDevice();
 
         if (this.win) {
             this.add.text(cx, cy - 120, 'LEVEL\nCOMPLETE!', {
@@ -47,7 +51,17 @@ class GameOverScene extends Phaser.Scene {
             color: '#f8b800'
         }).setOrigin(0.5);
 
-        const restartText = this.add.text(cx, cy + 140, 'PRESS ENTER TO RESTART', {
+        const previousBest = Storage.bestScore();
+        const isNewBest = this.finalScore > previousBest;
+        if (isNewBest) Storage.setBestScore(this.finalScore);
+        const best = Math.max(previousBest, this.finalScore);
+        this.add.text(cx, cy + 96, 'BEST ' + String(best).padStart(6, '0') + (isNewBest ? '  NEW!' : ''), {
+            fontSize: '9px',
+            fontFamily: FONT, padding: FONT_PAD,
+            color: isNewBest ? '#50d848' : '#acecfc'
+        }).setOrigin(0.5);
+
+        const restartText = this.add.text(cx, cy + 140, touchDevice ? 'TAP OR ENTER TO RESTART' : 'PRESS ENTER TO RESTART', {
             fontSize: '10px',
             fontFamily: FONT, padding: FONT_PAD,
             color: '#fcfcfc'
@@ -61,22 +75,27 @@ class GameOverScene extends Phaser.Scene {
             repeat: -1
         });
 
-        this.add.text(cx, cy + 175, 'ESC FOR MENU', {
+        const menuText = this.add.text(cx, cy + 175, touchDevice ? 'TAP OR ESC FOR MENU' : 'ESC FOR MENU', {
             fontSize: '8px',
             fontFamily: FONT, padding: FONT_PAD,
             color: '#acecfc'
         }).setOrigin(0.5);
 
-        this.input.keyboard.on('keydown-ENTER', () => {
-            this.scene.start('GameScene');
+        const restart = () => this.scene.start('GameScene', {
+            playerCount: this.playerCount,
+            noHunger: this.noHunger
         });
+        const toMenu = () => this.scene.start('MenuScene');
 
-        this.input.keyboard.on('keydown-SPACE', () => {
-            this.scene.start('GameScene');
-        });
+        // Keyboard
+        this.input.keyboard.on('keydown-ENTER', restart);
+        this.input.keyboard.on('keydown-SPACE', restart);
+        this.input.keyboard.on('keydown-ESC', toMenu);
 
-        this.input.keyboard.on('keydown-ESC', () => {
-            this.scene.start('MenuScene');
-        });
+        // Touch / mouse: generous hit zones around both prompts.
+        this.add.zone(cx, cy + 140, 520, 44).setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', restart);
+        this.add.zone(cx, cy + 175, 360, 34).setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', toMenu);
+        restartText.setInteractive({ useHandCursor: true }).on('pointerdown', restart);
+        menuText.setInteractive({ useHandCursor: true }).on('pointerdown', toMenu);
     }
 }

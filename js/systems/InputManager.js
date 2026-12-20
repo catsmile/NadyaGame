@@ -25,14 +25,24 @@ class InputManager {
     }
 
     getP1() {
+        // Keyboard edges first, then touch edges (each touch press fires once).
+        const kJumpDown = Phaser.Input.Keyboard.JustDown(this.p1.jump);
+        const kShootDown = Phaser.Input.Keyboard.JustDown(this.p1.up);
+        const kPlaceDown = Phaser.Input.Keyboard.JustDown(this.p1.place);
+        const kRemoveDown = Phaser.Input.Keyboard.JustDown(this.p1.remove);
+        const tJumpDown = TouchControls.consumePress('jump');
+        const tShootDown = TouchControls.consumePress('shoot');
+        const tPlaceDown = TouchControls.consumePress('place');
+        const tRemoveDown = TouchControls.consumePress('remove');
+
         return {
-            left: this.p1.left.isDown,
-            right: this.p1.right.isDown,
-            jump: this.p1.jump.isDown,
-            jumpJustDown: Phaser.Input.Keyboard.JustDown(this.p1.jump),
-            shootJustDown: Phaser.Input.Keyboard.JustDown(this.p1.up),
-            placeJustDown: Phaser.Input.Keyboard.JustDown(this.p1.place),
-            removeJustDown: Phaser.Input.Keyboard.JustDown(this.p1.remove)
+            left: this.p1.left.isDown || TouchControls.isDown('left'),
+            right: this.p1.right.isDown || TouchControls.isDown('right'),
+            jump: this.p1.jump.isDown || TouchControls.isDown('jump'),
+            jumpJustDown: kJumpDown || tJumpDown,
+            shootJustDown: kShootDown || tShootDown,
+            placeJustDown: kPlaceDown || tPlaceDown,
+            removeJustDown: kRemoveDown || tRemoveDown
         };
     }
 
