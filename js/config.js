@@ -13,7 +13,7 @@ const config = {
             debug: false
         }
     },
-    scene: [BootScene, MenuScene, GameScene, HUDScene, GameOverScene],
+    scene: [BootScene, MenuScene, FezScene, FezGameScene, GameScene, HUDScene, GameOverScene],
     scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH

@@ -11,6 +11,7 @@ class GameOverScene extends Phaser.Scene {
         this.playerCount = (data && data.playerCount) || 2;
         this.noHunger = !!(data && data.noHunger);
         this.level = (data && data.level) || 1;
+        this.flipWorld = !!(data && data.flipWorld);
     }
 
     create() {
@@ -85,7 +86,8 @@ class GameOverScene extends Phaser.Scene {
 
         const restart = () => this.scene.start('GameScene', {
             playerCount: this.playerCount,
-            noHunger: this.noHunger
+            noHunger: this.noHunger,
+            flipWorld: this.flipWorld
         });
         const toMenu = () => this.scene.start('MenuScene');
 

@@ -9,17 +9,19 @@ class GameScene extends Phaser.Scene {
         this.level = (data && data.level) || 1;
         this.startScore = (data && data.score) || 0;
         this.startCoins = (data && data.coins) || 0;
+        this.flipWorld = !!(data && data.flipWorld);
     }
 
     create() {
         this.score = this.startScore;
         this.coinCount = this.startCoins;
-        this.gameTimer = TIMER_START;
+        this.gameTimer = this.level >= 10 ? 180 : TIMER_START;
         this.gameOver = false;
         this.levelComplete = false;
         this.flagBannerDropped = false;
         this.respawning = false;
         this.activeCheckpoint = null;
+        this.worldRot = null;
 
         // Build tilemap
         this.createLevel();
@@ -45,6 +47,11 @@ class GameScene extends Phaser.Scene {
 
         // Input
         this.inputManager = new InputManager(this);
+        if (this.flipWorld) {
+            this.input.keyboard.on('keydown-R', () => this.rotateWorldPlane('z'));
+            this.input.keyboard.on('keydown-H', () => this.rotateWorldPlane('y'));
+            this.input.keyboard.on('keydown-V', () => this.rotateWorldPlane('x'));
+        }
         TouchControls.releaseAll();
         if (TouchControls.isTouchDevice()) document.body.classList.add('touch-game');
         this.events.once('shutdown', () => {
@@ -55,6 +62,7 @@ class GameScene extends Phaser.Scene {
         // Camera
         const mapWidth = LEVEL_COLS * TILE;
         this.cameraManager = new CameraManager(this, this.player1, this.player2, mapWidth);
+        if (this.flipWorld) this.setupWorldRotation();
 
         // Mushroom group
         this.mushrooms = this.physics.add.group();
@@ -97,6 +105,128 @@ class GameScene extends Phaser.Scene {
 
         // World bounds for falling
         this.physics.world.setBounds(0, 0, mapWidth, LEVEL_ROWS * TILE + 48);
+    }
+
+    // --- Hidden "ROTATE WORLD" easter egg --------------------------------
+    // The playfield is a flat 2D card that can be turned in 3D-like ways:
+    //   H — 180° around the vertical axis  (left-right mirror, X scale 1→-1)
+    //   V — 180° around the horizontal axis (upside down, Y scale 1→-1)
+    //   R — 90° around the screen normal    (spin in plane, auto-fit)
+    // Implemented as a 2x2 screen-space transform applied to the camera matrix
+    // in preRender; physics and the HUD scene are untouched.
+    setupWorldRotation() {
+        this.worldRot = {
+            base: [1, 0, 0, 1],      // resting screen-space orientation matrix
+            baseScale: 1,            // fit scale for 90°-family orientations
+            display: [1, 0, 0, 1],   // matrix currently applied to the camera
+            displayScale: 1,
+            animating: false,
+            axis: 'y',
+            endAngle: Math.PI,
+            duration: 500,
+            elapsed: 0,
+            fromScale: 1,
+            toScale: 1
+        };
+
+        const cam = this.cameras.main;
+        if (!cam._worldRotWrapped) {
+            cam._worldRotWrapped = true;
+            const scene = this;
+            const originalPreRender = cam.preRender;
+            cam.preRender = function () {
+                originalPreRender.call(this);
+                if (scene.worldRot) scene.applyWorldRotationToCamera();
+            };
+        }
+    }
+
+    worldRotMatMul(A, B) {
+        return [
+            A[0] * B[0] + A[1] * B[2],
+            A[0] * B[1] + A[1] * B[3],
+            A[2] * B[0] + A[3] * B[2],
+            A[2] * B[1] + A[3] * B[3]
+        ];
+    }
+
+    worldRotAnimMatrix(axis, angle) {
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        if (axis === 'y') return [c, 0, 0, 1];   // turn around vertical axis
+        if (axis === 'x') return [1, 0, 0, c];   // turn around horizontal axis
+        return [c, -s, s, c];                    // spin around screen normal
+    }
+
+    worldRotFullMatrix(axis) {
+        if (axis === 'y') return [-1, 0, 0, 1];
+        if (axis === 'x') return [1, 0, 0, -1];
+        return [0, -1, 1, 0];
+    }
+
+    worldRotFitScale(mat) {
+        // A 90°/270° in-plane spin swaps screen axes; shrink slightly so it fits.
+        return Math.abs(mat[0]) < 0.5 ? Math.min(GAME_WIDTH, GAME_HEIGHT) / Math.max(GAME_WIDTH, GAME_HEIGHT) : 1;
+    }
+
+    rotateWorldPlane(axis) {
+        if (!this.flipWorld || !this.worldRot || this.worldRot.animating) return;
+        if (this.gameOver || this.levelComplete) return;
+
+        const wr = this.worldRot;
+        const target = this.worldRotMatMul(this.worldRotFullMatrix(axis), wr.base);
+        wr.animating = true;
+        wr.axis = axis;
+        wr.endAngle = axis === 'z' ? Math.PI / 2 : Math.PI;
+        wr.duration = axis === 'z' ? 430 : 520;
+        wr.elapsed = 0;
+        wr.fromScale = wr.baseScale;
+        wr.toScale = this.worldRotFitScale(target);
+    }
+
+    updateWorldRotation(delta) {
+        const wr = this.worldRot;
+        if (!wr || !wr.animating) return;
+
+        wr.elapsed += delta;
+        const t = Math.min(wr.elapsed / wr.duration, 1);
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const R = this.worldRotAnimMatrix(wr.axis, wr.endAngle * ease);
+        wr.display = this.worldRotMatMul(R, wr.base);
+        wr.displayScale = wr.fromScale + (wr.toScale - wr.fromScale) * ease;
+
+        if (t >= 1) {
+            wr.base = this.worldRotMatMul(this.worldRotFullMatrix(wr.axis), wr.base);
+            wr.baseScale = wr.toScale;
+            wr.display = wr.base.slice();
+            wr.displayScale = wr.baseScale;
+            wr.animating = false;
+        }
+    }
+
+    applyWorldRotationToCamera() {
+        const wr = this.worldRot;
+        if (!wr) return;
+        const cam = this.cameras.main;
+        const m = cam.matrix.matrix;
+        const a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], f = m[5];
+        const s = wr.displayScale;
+        const oa = wr.display[0] * s, ob = wr.display[1] * s;
+        const oc = wr.display[2] * s, od = wr.display[3] * s;
+        const cx = cam.x + cam.width / 2;
+        const cy = cam.y + cam.height / 2;
+
+        m[0] = oa * a + ob * b;
+        m[1] = oc * a + od * b;
+        m[2] = oa * c + ob * d;
+        m[3] = oc * c + od * d;
+        m[4] = oa * (e - cx) + ob * (f - cy) + cx;
+        m[5] = oc * (e - cx) + od * (f - cy) + cy;
+    }
+
+    shouldSwapHorizontal() {
+        if (!this.flipWorld || !this.worldRot) return false;
+        return this.worldRot.base[0] < -0.5;
     }
 
     showLevelBanner() {
@@ -199,7 +329,15 @@ class GameScene extends Phaser.Scene {
             for (let dist = 0; dist <= 14 && col === null; dist++) {
                 for (const c of [target - dist, target + dist]) {
                     if (c < 18 || c > 193 || used.has(c)) continue;
-                    if (this.isCheckpointSpot(c)) { col = c; break; }
+                    if (this.isCheckpointSpot(c, false)) { col = c; break; }
+                }
+            }
+            // Tight levels (e.g. Nightmare islands) may have no 5-tile flat area:
+            // fall back to a single clear ground tile with headroom.
+            for (let dist = 0; dist <= 34 && col === null; dist++) {
+                for (const c of [target - dist, target + dist]) {
+                    if (c < 18 || c > 193 || used.has(c)) continue;
+                    if (this.isCheckpointSpot(c, true)) { col = c; break; }
                 }
             }
             if (col === null) return;
@@ -224,9 +362,15 @@ class GameScene extends Phaser.Scene {
         });
     }
 
-    isCheckpointSpot(col) {
+    isCheckpointSpot(col, relaxed = false) {
         const d = this.levelData;
-        // Need a flat 5-tile stretch of ground with headroom (no pipes/stairs nearby).
+        if (relaxed) {
+            return d[12][col] === TILES.GROUND_TOP &&
+                d[11][col] === TILES.EMPTY &&
+                d[10][col] === TILES.EMPTY &&
+                d[9][col] === TILES.EMPTY;
+        }
+        // Prefer a flat 5-tile stretch of ground with headroom (no pipes/stairs nearby).
         for (let dc = -2; dc <= 2; dc++) {
             const c = col + dc;
             if (c < 0 || c >= LEVEL_COLS) return false;
@@ -437,7 +581,8 @@ class GameScene extends Phaser.Scene {
     createBoss() {
         this.boss = null;
         const col = this.findBossSpawnCol();
-        if (col !== null && Math.random() < BOSS.SPAWN_CHANCE) {
+        const chance = this.level >= 10 ? 1 : BOSS.SPAWN_CHANCE;
+        if (col !== null && Math.random() < chance) {
             const x = col * TILE + TILE / 2;
             const y = BOSS.SPAWN_ROW * TILE + TILE / 2;
             this.boss = new Boss(this, x, y);
@@ -1146,7 +1291,8 @@ class GameScene extends Phaser.Scene {
                         noHunger: this.noHunger,
                         level: this.level + 1,
                         score: this.score,
-                        coins: this.coinCount
+                        coins: this.coinCount,
+                        flipWorld: this.flipWorld
                     });
                 } else {
                     this.scene.start('GameOverScene', {
@@ -1155,7 +1301,8 @@ class GameScene extends Phaser.Scene {
                         coins: this.coinCount,
                         playerCount: this.playerCount,
                         noHunger: this.noHunger,
-                        level: this.level
+                        level: this.level,
+                        flipWorld: this.flipWorld
                     });
                 }
             });
@@ -1232,7 +1379,8 @@ class GameScene extends Phaser.Scene {
                 coins: this.coinCount,
                 playerCount: this.playerCount,
                 noHunger: this.noHunger,
-                level: this.level
+                level: this.level,
+                flipWorld: this.flipWorld
             });
         });
     }
@@ -1240,11 +1388,27 @@ class GameScene extends Phaser.Scene {
     update(time, delta) {
         if (this.gameOver || this.levelComplete) return;
 
+        // Hidden world rotation animation
+        this.updateWorldRotation(delta);
+
         // Input handling
+        const swapHorizontal = this.shouldSwapHorizontal();
         const p1Input = this.inputManager.getP1();
+        if (swapHorizontal) {
+            // World is mirrored horizontally: swap left/right so movement matches
+            // what the player sees on screen.
+            const l = p1Input.left;
+            p1Input.left = p1Input.right;
+            p1Input.right = l;
+        }
         this.player1.handleInput(p1Input);
         if (this.playerCount >= 2) {
             const p2Input = this.inputManager.getP2();
+            if (swapHorizontal) {
+                const l = p2Input.left;
+                p2Input.left = p2Input.right;
+                p2Input.right = l;
+            }
             this.player2.handleInput(p2Input);
         }
 

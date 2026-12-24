@@ -165,4 +165,4 @@ const PIRANHA = {
 const LEVEL_ROWS = 14;
 const LEVEL_COLS = 210;
 const TIMER_START = 300;
-const TOTAL_LEVELS = 4;
+const TOTAL_LEVELS = 10;

@@ -6,60 +6,67 @@ Runs entirely in the browser from a single folder — no build step and no inter
 ## Run
 
 Open `index.html` in any modern browser (double-click it or serve the folder with any static server).
-The game is fully offline: Phaser and the Press Start 2P font are bundled in `vendor/` and `fonts/`.
+Phaser and the Press Start 2P font are bundled in `vendor/` and `fonts/` — all offline modes work
+without internet.
+
+For **FEZ WORLD ONLINE** run the bundled zero-dependency server instead:
+
+```
+node server.js
+```
+
+Then open `http://localhost:8080/` (or `http://<your-LAN-IP>:8080/` for players on the same
+network; deploy `server.js` to any Node host for internet play). The server serves the static
+game files and provides `/signal/<room>` long-polling for WebRTC handshakes; gameplay traffic
+flows peer-to-peer over a WebRTC DataChannel.
 
 ## Modes
 
-- **1 PLAYER** — Nadya, with the hunger mechanic.
-- **1P NO HUNGER** — relaxed mode without hunger.
-- **2 PLAYERS** — local co-op, Nadya + Mark.
-- **2P NO HUNGER** — local co-op without hunger.
+The main game now runs on a **FEZ-style engine**: 3D voxel rooms rendered with an
+orthographic camera that you rotate 90° around the vertical axis. Collision, cubes and
+doors use the 2D projection, so platforms at different depths line up and support you when
+seen from the right side (perspective platforming).
 
-## Controls
+- **1 PLAYER** — Nadya.
+- **1P NO HUNGER / 2P NO HUNGER** — same FEZ adventure (hunger is a legacy 2D concept).
+- **2 PLAYERS** — local co-op, Nadya + Mark; both must reach the door together.
 
-Keyboard (Player 1 — Nadya):
+## Controls (FEZ engine)
 
-| Action | Key |
-|---|---|
-| Move | `A` / `D` |
-| Jump / double jump | `Space` |
-| Shoot (after a fire flower) | `W` |
-| Place block | `E` |
-| Break block | `Q` |
+| Action | Player 1 (Nadya) | Player 2 (Mark, local 2P) |
+|---|---|---|
+| Move | `A` / `D` (or arrows in 1P) | `←` / `→` |
+| Jump | `Space` | `Enter` / `Num 0` |
+| Climb ladder | `W` / `S` (or `↑`/`↓` in 1P) | `↑` / `↓` |
+| Rotate world | `Q` / `E` (also `Z`/`C`, `[`/`]`, or on-screen buttons) | shared |
 
-Keyboard (Player 2 — Mark):
-
-| Action | Key |
-|---|---|
-| Move | `←` / `→` |
-| Jump | `Num 0` or `Enter` |
-| Shoot | `↑` |
-| Place block | `Num 1` |
-| Break block | `Num 3` |
-
-Touch devices (tablets/phones) get on-screen buttons for Player 1: `LEFT`, `RIGHT`,
-`JUMP`, `FIRE`, `BLOCK`, `BREAK`. On the menu, tap a mode to start; on the game-over
-screen tap the restart/menu prompts. Add `?touch=1` to the URL to show touch controls on a
-desktop browser for testing.
+Touch devices get on-screen `LEFT`/`RIGHT`/`JUMP` plus `BLOCK`/`BREAK` to rotate, and the
+clickable `< ROTATE [Q]` / `[E] ROTATE >` buttons. Rotation uses physical key codes, so it
+works on non-Latin keyboard layouts. `Esc` returns to the menu.
 
 ## Features
 
-- Four hand-designed 210×14-tile levels (1-1 … 1-4) with Goombas, Koopas, Piranha Plants,
-  Invaders, a boss, hidden blocks, power-ups (fire flower, low gravity), coins and a
-  flag/castle finish. Finishing a level moves to the next one and keeps score/coins; clearing
-  level 4 shows "ALL LEVELS COMPLETE!".
-- Geometry Dash-style checkpoints: green diamond markers on each level; passing one activates it,
-  and dying (or both players dying in 2P) respawns from the last checkpoint with invincibility
-  time instead of ending the run. Score/coins are kept.
-- Two playable characters (Nadya, Mark), 1P/2P modes, hunger mechanic with on/off variants.
-- Block building and breaking, player shooting, day/night menu cycle, death glitch effect.
-- Persistent best score in `localStorage` (shown on the menu and game-over screen).
-- All sprites are generated at runtime — there are no image assets.
+- **Main FEZ adventure**: 10 voxel worlds (1-1 … 1-10) — Depth Hall, Stairwell, Corner
+  Tower, Ladder Shaft, Twin Bridges, Vault Tower, Sky Bridge, Spiral Well, Perspective
+  Gauntlet and Nightmare. Ladders, perspective bridges, golden cubes and doors between
+  zones. The Vault/Nightmare doors need enough cubes; world 1-10 is a near-impossible
+  tiny-ledge chain. Clearing the last world shows "FEZ WORLD COMPLETE!".
+- **Hidden FEZ WORLD** (press `F` twice on the menu; touch fallback: tap the title 5 times):
+  three secret lines `SECRET: FEZ WORLD` (1P), `SECRET: FEZ WORLD 2P` (local co-op) and
+  `SECRET: FEZ WORLD ONLINE` (host a room; requires `node server.js`). A shorter 6-room
+  version of the same engine. Online: host copies the `?fez=<room>` link and sends it to
+  Player 2, who just opens it; host simulates and sends WebRTC snapshots, guest sends
+  inputs; both must reach the door together.
+- Two playable characters (Nadya, Mark), 1P / local 2P / online co-op.
+- Legacy 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is still in the
+  codebase but the menu now launches the FEZ engine.
+- All sprites/blocks are generated at runtime — there are no image assets.
 
 ## Project layout
 
 ```
 index.html                 entry point + touch controls overlay
+server.js                  zero-dependency static + WebRTC signaling server (online co-op)
 css/style.css              layout, pixel rendering, touch button styles
 vendor/                    phaser.min.js + license
 fonts/                     Press Start 2P TTF + OFL license
@@ -67,7 +74,8 @@ js/constants.js            tuning constants, colours, tiles
 js/systems/                SpriteGenerator, LevelData, InputManager, TouchControls,
                            CameraManager, Storage
 js/entities/               Player, enemies, projectiles, pickups, flag, boss
-js/scenes/                 Boot, Menu, Game, HUD, GameOver
+js/scenes/                 Boot, Menu, FezScene (FEZ engine), FezGameScene (main 10 worlds),
+                           Game (legacy 2D), HUD, GameOver
 ```
 
 ## Credits
