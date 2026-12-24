@@ -10,6 +10,7 @@ class GameOverScene extends Phaser.Scene {
         // Preserve the mode on restart (previously restart silently switched to 2P).
         this.playerCount = (data && data.playerCount) || 2;
         this.noHunger = !!(data && data.noHunger);
+        this.level = (data && data.level) || 1;
     }
 
     create() {
@@ -18,7 +19,8 @@ class GameOverScene extends Phaser.Scene {
         const touchDevice = TouchControls.isTouchDevice();
 
         if (this.win) {
-            this.add.text(cx, cy - 120, 'LEVEL\nCOMPLETE!', {
+            const winTitle = this.level >= TOTAL_LEVELS ? 'ALL LEVELS\nCOMPLETE!' : 'LEVEL\nCOMPLETE!';
+            this.add.text(cx, cy - 120, winTitle, {
                 fontSize: '28px',
                 fontFamily: FONT, padding: FONT_PAD,
                 color: '#50d848',

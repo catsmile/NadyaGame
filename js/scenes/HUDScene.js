@@ -30,7 +30,7 @@ class HUDScene extends Phaser.Scene {
 
         // World
         this.add.text(460, 16, 'WORLD', style);
-        this.add.text(460, 38, '1-1', smallStyle);
+        this.add.text(460, 38, '1-' + this.gameScene.level, smallStyle);
 
         // Timer
         this.add.text(630, 16, 'TIME', style);

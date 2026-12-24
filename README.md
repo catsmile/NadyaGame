@@ -44,8 +44,13 @@ desktop browser for testing.
 
 ## Features
 
-- One hand-designed 210×14-tile level with Goombas, Koopas, Piranha Plants, Invaders, a boss,
-  hidden blocks, power-ups (fire flower, low gravity), coins and a flag/castle finish.
+- Four hand-designed 210×14-tile levels (1-1 … 1-4) with Goombas, Koopas, Piranha Plants,
+  Invaders, a boss, hidden blocks, power-ups (fire flower, low gravity), coins and a
+  flag/castle finish. Finishing a level moves to the next one and keeps score/coins; clearing
+  level 4 shows "ALL LEVELS COMPLETE!".
+- Geometry Dash-style checkpoints: green diamond markers on each level; passing one activates it,
+  and dying (or both players dying in 2P) respawns from the last checkpoint with invincibility
+  time instead of ending the run. Score/coins are kept.
 - Two playable characters (Nadya, Mark), 1P/2P modes, hunger mechanic with on/off variants.
 - Block building and breaking, player shooting, day/night menu cycle, death glitch effect.
 - Persistent best score in `localStorage` (shown on the menu and game-over screen).

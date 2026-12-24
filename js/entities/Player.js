@@ -23,6 +23,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.lowGravTimer = null;
         this.fireParticleTimer = 0;
         this.shootCooldownTimer = 0;
+        this.respawnId = 0;
 
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -162,13 +163,18 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             this.scene.screenGlitch();
         }
 
+        const deadId = this.respawnId;
         this.scene.time.delayedCall(2000, () => {
-            this.setVisible(false);
+            if (this.respawnId === deadId && !this.alive) {
+                this.setVisible(false);
+            }
         });
     }
 
     respawn(x, y) {
+        this.respawnId++;
         this.alive = true;
+        this.finished = false;
         this.setPosition(x, y);
         this.setVelocity(0, 0);
         this.body.checkCollision.none = false;
@@ -177,8 +183,11 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.setAlpha(0.5);
         this.invincible = true;
         this.jumpsLeft = PLAYER.MAX_JUMPS;
+        this.body.gravity.y = 0;
 
+        const invId = this.respawnId;
         this.scene.time.delayedCall(PLAYER.INVINCIBLE_TIME, () => {
+            if (this.respawnId !== invId) return;
             this.setAlpha(1);
             this.invincible = false;
         });

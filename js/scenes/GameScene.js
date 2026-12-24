@@ -6,21 +6,29 @@ class GameScene extends Phaser.Scene {
     init(data) {
         this.playerCount = (data && data.playerCount) || 2;
         this.noHunger = (data && data.noHunger) || false;
+        this.level = (data && data.level) || 1;
+        this.startScore = (data && data.score) || 0;
+        this.startCoins = (data && data.coins) || 0;
     }
 
     create() {
-        this.score = 0;
-        this.coinCount = 0;
+        this.score = this.startScore;
+        this.coinCount = this.startCoins;
         this.gameTimer = TIMER_START;
         this.gameOver = false;
         this.levelComplete = false;
         this.flagBannerDropped = false;
+        this.respawning = false;
+        this.activeCheckpoint = null;
 
         // Build tilemap
         this.createLevel();
 
         // Decorations (behind everything)
         this.createDecorations();
+
+        // Geometry Dash-style checkpoints (green diamonds)
+        this.createCheckpoints();
 
         // Create players
         this.player1 = new Player(this, 3 * TILE, 10 * TILE, 'nadya');
@@ -85,12 +93,35 @@ class GameScene extends Phaser.Scene {
             gameScene: this
         });
 
+        if (this.level > 1) this.showLevelBanner();
+
         // World bounds for falling
         this.physics.world.setBounds(0, 0, mapWidth, LEVEL_ROWS * TILE + 48);
     }
 
+    showLevelBanner() {
+        const banner = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'LEVEL ' + this.level, {
+            fontSize: '28px',
+            fontFamily: FONT,
+            padding: FONT_PAD,
+            color: '#f8b800',
+            stroke: '#000000',
+            strokeThickness: 4
+        }).setOrigin(0.5).setDepth(100).setScrollFactor(0);
+
+        this.time.delayedCall(1400, () => {
+            if (!banner.active) return;
+            this.tweens.add({
+                targets: banner,
+                alpha: 0,
+                duration: 400,
+                onComplete: () => banner.destroy()
+            });
+        });
+    }
+
     createLevel() {
-        const levelData = LevelData.getLevel1();
+        const levelData = LevelData.getLevel(this.level);
 
         // Map tile indices to texture keys
         this.tileTextures = {
@@ -156,6 +187,155 @@ class GameScene extends Phaser.Scene {
         this.qAnimFrame = 0;
     }
 
+    createCheckpoints() {
+        this.checkpoints = [];
+
+        // Approximate positions, snapped to a safe stretch of ground.
+        const targets = [34, 68, 102, 136, 170, 188];
+        const used = new Set();
+
+        targets.forEach(target => {
+            let col = null;
+            for (let dist = 0; dist <= 14 && col === null; dist++) {
+                for (const c of [target - dist, target + dist]) {
+                    if (c < 18 || c > 193 || used.has(c)) continue;
+                    if (this.isCheckpointSpot(c)) { col = c; break; }
+                }
+            }
+            if (col === null) return;
+            used.add(col);
+
+            const x = col * TILE + TILE / 2;
+            const baseY = 12 * TILE;
+
+            // Stem and base on the ground
+            this.add.rectangle(x, baseY - 2, 12, 4, 0x0a3a0a, 0.8).setDepth(4);
+            this.add.rectangle(x, baseY - 12, 2, 20, 0x1a6a1a, 0.9).setDepth(4);
+
+            // Diamond marker (inactive = dim green)
+            const diamond = this.add.container(x, baseY - 26);
+            const outer = this.add.rectangle(0, 0, 11, 11, 0x1e7a1e).setAngle(45);
+            const inner = this.add.rectangle(0, 0, 5, 5, 0x63d863).setAngle(45);
+            outer.setStrokeStyle(1, 0x0a3a0a);
+            diamond.add([outer, inner]);
+            diamond.setDepth(6).setAlpha(0.65);
+
+            this.checkpoints.push({ col, x, active: false, diamond, outer, inner });
+        });
+    }
+
+    isCheckpointSpot(col) {
+        const d = this.levelData;
+        // Need a flat 5-tile stretch of ground with headroom (no pipes/stairs nearby).
+        for (let dc = -2; dc <= 2; dc++) {
+            const c = col + dc;
+            if (c < 0 || c >= LEVEL_COLS) return false;
+            if (d[12][c] !== TILES.GROUND_TOP) return false;
+            if (d[11][c] !== TILES.EMPTY || d[10][c] !== TILES.EMPTY) return false;
+        }
+        return d[9][col] === TILES.EMPTY;
+    }
+
+    checkCheckpoints() {
+        for (const cp of this.checkpoints) {
+            if (cp.active) continue;
+            const p1Reached = this.player1.alive && this.player1.x >= cp.x;
+            const p2Reached = this.playerCount >= 2 && this.player2.alive && this.player2.x >= cp.x;
+            if (!p1Reached && !p2Reached) break;
+            this.activateCheckpoint(cp);
+        }
+    }
+
+    activateCheckpoint(cp) {
+        cp.active = true;
+        this.activeCheckpoint = cp;
+
+        cp.diamond.setAlpha(1);
+        cp.outer.setFillStyle(0x00e800);
+        cp.inner.setFillStyle(0xffffff);
+
+        // Pulse the active diamond
+        this.tweens.add({
+            targets: cp.diamond,
+            scale: { from: 1, to: 1.3 },
+            duration: 450,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+        });
+
+        // Flash burst
+        this.tweens.add({
+            targets: cp.diamond,
+            alpha: { from: 1, to: 0.55 },
+            duration: 120,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => cp.diamond.setAlpha(1)
+        });
+
+        const popup = this.add.text(cp.x, cp.diamond.y - 16, 'CHECKPOINT!', {
+            fontSize: '7px',
+            fontFamily: FONT,
+            padding: FONT_PAD,
+            color: '#50ff50',
+            stroke: '#003300',
+            strokeThickness: 2
+        }).setOrigin(0.5).setDepth(30);
+
+        this.tweens.add({
+            targets: popup,
+            y: popup.y - 18,
+            alpha: 0,
+            duration: 900,
+            onComplete: () => popup.destroy()
+        });
+    }
+
+    scheduleCheckpointRespawn() {
+        if (this.respawning) return;
+        this.respawning = true;
+        this.time.delayedCall(PLAYER.RESPAWN_DELAY, () => {
+            this.respawning = false;
+            if (this.gameOver || this.levelComplete || !this.sys.isActive()) return;
+            this.respawnAtCheckpoint();
+        });
+    }
+
+    respawnAtCheckpoint() {
+        const cp = this.activeCheckpoint;
+        const y = 10 * TILE;
+
+        const players = [this.player1];
+        if (this.playerCount >= 2) players.push(this.player2);
+
+        players.forEach((p, i) => {
+            const x = cp ? cp.x : (i === 0 ? 3 * TILE : 4 * TILE);
+            p.finished = false;
+            p.hunger = HUNGER.MAX;
+            p.hungerTimer = 0;
+            p.respawn(x, y);
+        });
+
+        if (cp) {
+            const popup = this.add.text(cp.x, cp.diamond.y - 12, 'RESPAWN', {
+                fontSize: '7px',
+                fontFamily: FONT,
+                padding: FONT_PAD,
+                color: '#f8b800',
+                stroke: '#000000',
+                strokeThickness: 2
+            }).setOrigin(0.5).setDepth(30);
+            this.tweens.add({
+                targets: popup,
+                y: popup.y - 18,
+                alpha: 0,
+                duration: 900,
+                onComplete: () => popup.destroy()
+            });
+        }
+    }
+
     placeHiddenBlocks(levelData) {
         // Rows 6-9 are good heights for hidden blocks (above ground, reachable by jump)
         const candidates = [];
@@ -192,7 +372,7 @@ class GameScene extends Phaser.Scene {
             allowGravity: false
         });
 
-        const coinData = LevelData.getCoins();
+        const coinData = LevelData.getCoins(this.level);
         coinData.forEach(cd => {
             const coin = new Coin(this, cd.col * TILE + TILE / 2, cd.row * TILE + TILE / 2);
             this.coins.add(coin);
@@ -204,7 +384,7 @@ class GameScene extends Phaser.Scene {
         this.koopas = this.physics.add.group();
         this.shells = this.physics.add.group();
 
-        const enemyData = LevelData.getEnemies();
+        const enemyData = LevelData.getEnemies(this.level);
         enemyData.forEach(ed => {
             const x = ed.col * TILE + TILE / 2;
             const y = ed.row * TILE + TILE / 2;
@@ -220,7 +400,7 @@ class GameScene extends Phaser.Scene {
 
     createPiranhaPlants() {
         this.piranhaPlants = [];
-        const plantData = LevelData.getPiranhaPlants();
+        const plantData = LevelData.getPiranhaPlants(this.level);
         plantData.forEach(pd => {
             const plant = new PiranhaPlant(this, pd.col, pd.topRow);
             this.piranhaPlants.push(plant);
@@ -229,7 +409,7 @@ class GameScene extends Phaser.Scene {
 
     createInvaders() {
         this.invaders = this.physics.add.group({ allowGravity: false });
-        const invaderData = LevelData.getInvaders();
+        const invaderData = LevelData.getInvaders(this.level);
         invaderData.forEach(id => {
             const invader = new Invader(this, id.col * TILE + TILE / 2, id.row * TILE + TILE / 2);
             this.invaders.add(invader);
@@ -238,10 +418,27 @@ class GameScene extends Phaser.Scene {
         });
     }
 
+    findBossSpawnCol() {
+        // Find solid ground near the middle of the level with headroom for the boss.
+        for (let offset = 0; offset <= 60; offset++) {
+            for (const c of [BOSS.SPAWN_COL + offset, BOSS.SPAWN_COL - offset]) {
+                if (c < 20 || c > LEVEL_COLS - 25) continue;
+                if (this.levelData[12][c] === TILES.GROUND_TOP &&
+                    this.levelData[11][c] === TILES.EMPTY &&
+                    this.levelData[10][c] === TILES.EMPTY &&
+                    this.levelData[9][c] === TILES.EMPTY) {
+                    return c;
+                }
+            }
+        }
+        return null;
+    }
+
     createBoss() {
         this.boss = null;
-        if (Math.random() < BOSS.SPAWN_CHANCE) {
-            const x = BOSS.SPAWN_COL * TILE + TILE / 2;
+        const col = this.findBossSpawnCol();
+        if (col !== null && Math.random() < BOSS.SPAWN_CHANCE) {
+            const x = col * TILE + TILE / 2;
             const y = BOSS.SPAWN_ROW * TILE + TILE / 2;
             this.boss = new Boss(this, x, y);
         }
@@ -271,7 +468,7 @@ class GameScene extends Phaser.Scene {
     }
 
     createDecorations() {
-        const decoData = LevelData.getDecorations();
+        const decoData = LevelData.getDecorations(this.level);
         decoData.forEach(d => {
             const x = d.col * TILE;
             const y = d.row * TILE;
@@ -943,13 +1140,24 @@ class GameScene extends Phaser.Scene {
             this.levelComplete = true;
             this.time.delayedCall(1000, () => {
                 this.scene.stop('HUDScene');
-                this.scene.start('GameOverScene', {
-                    win: true,
-                    score: this.score,
-                    coins: this.coinCount,
-                    playerCount: this.playerCount,
-                    noHunger: this.noHunger
-                });
+                if (this.level < TOTAL_LEVELS) {
+                    this.scene.start('GameScene', {
+                        playerCount: this.playerCount,
+                        noHunger: this.noHunger,
+                        level: this.level + 1,
+                        score: this.score,
+                        coins: this.coinCount
+                    });
+                } else {
+                    this.scene.start('GameOverScene', {
+                        win: true,
+                        score: this.score,
+                        coins: this.coinCount,
+                        playerCount: this.playerCount,
+                        noHunger: this.noHunger,
+                        level: this.level
+                    });
+                }
             });
         }
     }
@@ -984,26 +1192,28 @@ class GameScene extends Phaser.Scene {
     }
 
     checkGameOver() {
+        if (this.gameOver || this.levelComplete) return;
         const p1Dead = !this.player1.alive;
         const p2Dead = !this.player2.alive;
 
         if (this.playerCount === 1) {
-            // Single player — game over when player 1 dies
+            // Single player — respawn from the last checkpoint
             if (p1Dead) {
-                this.triggerGameOver();
+                this.scheduleCheckpointRespawn();
             }
         } else {
             if (p1Dead && p2Dead) {
-                this.triggerGameOver();
+                // Both down — restart from the last checkpoint together
+                this.scheduleCheckpointRespawn();
             } else if (p1Dead && this.player2.alive) {
                 this.time.delayedCall(PLAYER.RESPAWN_DELAY, () => {
-                    if (this.player2.alive && !this.gameOver) {
+                    if (this.player2.alive && !this.player1.alive && !this.gameOver && !this.levelComplete) {
                         this.player1.respawn(this.player2.x - 16, this.player2.y);
                     }
                 });
             } else if (p2Dead && this.player1.alive) {
                 this.time.delayedCall(PLAYER.RESPAWN_DELAY, () => {
-                    if (this.player1.alive && !this.gameOver) {
+                    if (this.player1.alive && !this.player2.alive && !this.gameOver && !this.levelComplete) {
                         this.player2.respawn(this.player1.x + 16, this.player1.y);
                     }
                 });
@@ -1021,7 +1231,8 @@ class GameScene extends Phaser.Scene {
                 score: this.score,
                 coins: this.coinCount,
                 playerCount: this.playerCount,
-                noHunger: this.noHunger
+                noHunger: this.noHunger,
+                level: this.level
             });
         });
     }
@@ -1044,6 +1255,9 @@ class GameScene extends Phaser.Scene {
                 this.player2.updateHunger(delta);
             }
         }
+
+        // Checkpoints
+        this.checkCheckpoints();
 
         // Camera
         this.cameraManager.update();
