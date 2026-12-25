@@ -47,10 +47,17 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
 ## Features
 
 - **Main FEZ adventure**: 10 voxel worlds (1-1 … 1-10) — Depth Hall, Stairwell, Corner
-  Tower, Ladder Shaft, Twin Bridges, Vault Tower, Sky Bridge, Spiral Well, Perspective
-  Gauntlet and Nightmare. Ladders, perspective bridges, golden cubes and doors between
-  zones. The Vault/Nightmare doors need enough cubes; world 1-10 is a near-impossible
-  tiny-ledge chain. Clearing the last world shows "FEZ WORLD COMPLETE!".
+  Tower, Ladder Shaft, Ladder Labyrinth, Sky Bridge, Spiral Well, Perspective Gauntlet,
+  The Clockwork and Nightmare. Ladders, perspective bridges, golden cubes and doors between
+  zones. The Nightmare door needs 12 cubes; world 1-10 is a near-impossible chain of 1×1
+  pillar leaps, 3-cell gaps, rise-2 jumps and mandatory perspective drops. Clearing the
+  last world shows "FEZ WORLD COMPLETE!".
+- **Alien swarms everywhere**: every world has a deterministic swarm of `invader` aliens
+  (16 → 48 per world, ~284 total, biggest swarm in 1-10; some are giant). They orbit in 3D,
+  rotate with the world, hurt on touch (player respawns with brief invulnerability), can be
+  stomped from above (bounce + particles + `ZAPPED` counter) and respawn after a few
+  seconds. HUD shows `ALIENS alive/total  ZAPPED n`; online host simulates the swarm and
+  sends the alive bitmask + swarm clock in snapshots so the guest sees the same aliens.
 - **Hidden FEZ WORLD** (press `F` twice on the menu; touch fallback: tap the title 5 times):
   three secret lines `SECRET: FEZ WORLD` (1P), `SECRET: FEZ WORLD 2P` (local co-op) and
   `SECRET: FEZ WORLD ONLINE` (host a room; requires `node server.js`). A shorter 6-room
