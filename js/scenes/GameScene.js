@@ -323,7 +323,7 @@ class GameScene extends Phaser.Scene {
             }
         }
 
-        // Hide prompt labels (shown while standing on a plain pipe).
+        // Hide prompt labels (shown while standing on any pipe).
         this.pipeHints = [
             this.makePipeHint('S / ↓  HIDE'),
             this.makePipeHint('↓  HIDE')
@@ -1474,7 +1474,9 @@ class GameScene extends Phaser.Scene {
         if (!this.pipes) return null;
         const feetY = player.body.bottom;
         for (const pipe of this.pipes) {
-            if (Math.abs(player.x - pipe.x) > 12) continue;
+            // A pipe is two tiles wide (center x ± TILE). Accept any stand that
+            // overlaps the pipe top, including perched on its left/right edge.
+            if (player.body.right <= pipe.x - TILE || player.body.left >= pipe.x + TILE) continue;
             if (Math.abs(feetY - pipe.topY) > 3) continue;
             return pipe;
         }

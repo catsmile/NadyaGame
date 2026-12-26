@@ -12,6 +12,7 @@ class PiranhaPlant extends Phaser.Physics.Arcade.Sprite {
         this.hiddenY = hiddenY;
         this.risenY = risenY;
         this.pipeX = x;
+        this.pipeTopY = pipeTopRow * TILE;
 
         // States: 'hidden', 'rising', 'showing', 'sinking'
         this.state = 'hidden';
@@ -29,6 +30,26 @@ class PiranhaPlant extends Phaser.Physics.Arcade.Sprite {
     }
 
     update(players) {
+        // A player standing on / hiding in this pipe always keeps the piranha tucked in,
+        // even if it already started rising (so pipe hiding works on every pipe).
+        let playerOnPipe = false;
+        for (const p of players) {
+            if (!p.alive) continue;
+            const nearX = Math.abs(p.x - this.pipeX) < PIRANHA.SAFE_DISTANCE + TILE;
+            if (!nearX) continue;
+            if (p.hiddenInPipe || (p.body && p.body.bottom <= this.pipeTopY + 4)) {
+                playerOnPipe = true;
+                break;
+            }
+        }
+        if (playerOnPipe) {
+            this.state = 'hidden';
+            this.stateTimer = 0;
+            this.y = this.hiddenY;
+            this.body.reset(this.x, this.y);
+            return;
+        }
+
         // Check if any player is too close horizontally — if so, stay hidden
         if (this.state === 'hidden') {
             for (const p of players) {

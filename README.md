@@ -30,6 +30,8 @@ seen from the right side (perspective platforming).
 - **1 PLAYER** — Nadya.
 - **1P NO HUNGER / 2P NO HUNGER** — same FEZ adventure (hunger is a legacy 2D concept).
 - **2 PLAYERS** — local co-op, Nadya + Mark; both must reach the door together.
+- **2D MODE (CLASSIC)** — the legacy 2D platformer (`GameScene`): levels 1-10, pipes with
+  hiding, piranha plants, checkpoints, hunger, the boss and the huge alien swarms.
 
 ## Controls (FEZ engine)
 
@@ -65,21 +67,22 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   Player 2, who just opens it; host simulates and sends WebRTC snapshots, guest sends
   inputs; both must reach the door together.
 - Two playable characters (Nadya, Mark), 1P / local 2P / online co-op.
-- **Pipe hiding (legacy 2D levels)**: stand on top of any pipe and press down — `S` for P1,
-  `↓` for P2, or the on-screen `DOWN` button — to hide inside. Hiding lasts `2s × pipe height`
+- **Pipe hiding (2D mode)**: stand anywhere on top of a pipe (even perched on its edge) and
+  press down — `S` for P1, `↓` for P2, or the on-screen `DOWN` button — to hide inside. A
+  `S / ↓ HIDE` prompt appears while you stand on a pipe. Hiding lasts `2s × pipe height`
   (2 blocks — 4 s, 3 — 6 s, 4 — 8 s); a green→red bar above the pipe shows the remaining time.
   While hidden you cannot move, shoot or be hurt by enemies, shells, piranha plants, bombs or
   the boss, and hunger pauses. Press `W` (P1) / `↑` (P2) to climb out early, or the timer runs
-  out and you pop out automatically. Piranha plants stay tucked in while a player is at their
-  pipe.
+  out and you pop out automatically. Piranha plants tuck into their pipe whenever a player is
+  standing on top of it or hiding inside, so every pipe is safe to hide in.
 - **Alien invasion (legacy 2D levels)**: every one of the 10 2D levels is swarmed by
   300–536 invaders — hand-placed ones plus a dense deterministic flock of 300–525 hovering,
   bobbing, patrolling aliens across the sky (~20–40 on screen at once, 16% are 1.5× big and
   tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap; active invaders
   drop bombs, capped at 3–5 bombs in the air at once (more on later levels). Shoot them
   (500 pts), stomp them from above or burn them with fire; touching one hurts.
-- Legacy 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is still in the
-  codebase but the menu now launches the FEZ engine.
+- Legacy 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is available
+  from the menu as **2D MODE (CLASSIC)**; the normal 1P/2P modes launch the FEZ engine.
 - All sprites/blocks are generated at runtime — there are no image assets.
 
 ## Project layout
