@@ -22,16 +22,20 @@ flows peer-to-peer over a WebRTC DataChannel.
 
 ## Modes
 
-The main game now runs on a **FEZ-style engine**: 3D voxel rooms rendered with an
-orthographic camera that you rotate 90° around the vertical axis. Collision, cubes and
-doors use the 2D projection, so platforms at different depths line up and support you when
-seen from the right side (perspective platforming).
+The main menu runs the classic **2D platformer** (`GameScene`): 10 NES-style levels with
+pipes (and pipe hiding), piranha plants, checkpoints, hunger, the boss and huge alien swarms.
 
 - **1 PLAYER** — Nadya.
-- **1P NO HUNGER / 2P NO HUNGER** — same FEZ adventure (hunger is a legacy 2D concept).
-- **2 PLAYERS** — local co-op, Nadya + Mark; both must reach the door together.
-- **2D MODE (CLASSIC)** — the legacy 2D platformer (`GameScene`): levels 1-10, pipes with
-  hiding, piranha plants, checkpoints, hunger, the boss and the huge alien swarms.
+- **1P NO HUNGER / 2P NO HUNGER** — same 2D adventure without hunger.
+- **2 PLAYERS** — local co-op, Nadya + Mark.
+- **Secret FEZ WORLD** (press `F` twice on the menu; touch fallback: tap the title 5 times) —
+  unlocks the FEZ-style 3D voxel engine: `SECRET: FEZ WORLD` (10 worlds 1-1 … 1-10, 1P),
+  `SECRET: FEZ WORLD 2P` (local co-op) and `SECRET: FEZ WORLD ONLINE` (host a room; requires
+  `node server.js`).
+
+The FEZ engine renders 3D voxel rooms with an orthographic camera that you rotate 90° around
+the vertical axis. Collision, cubes and doors use the 2D projection, so platforms at
+different depths line up and support you when seen from the right side.
 
 ## Controls (FEZ engine)
 
@@ -81,8 +85,8 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap; active invaders
   drop bombs, capped at 3–5 bombs in the air at once (more on later levels). Shoot them
   (500 pts), stomp them from above or burn them with fire; touching one hurts.
-- Legacy 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is available
-  from the menu as **2D MODE (CLASSIC)**; the normal 1P/2P modes launch the FEZ engine.
+- Classic 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is the main
+  game launched by the normal 1P/2P menu modes.
 - All sprites/blocks are generated at runtime — there are no image assets.
 
 ## Project layout

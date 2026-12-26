@@ -174,7 +174,7 @@ class MenuScene extends Phaser.Scene {
         this.modeLineHeight = 22;
 
         // Dark background panel behind mode selection (opaque enough to hide flying invaders)
-        this.modePanel = this.add.rectangle(cx, modeY + 66, 340, 140, 0x08101c, 0.93).setDepth(9);
+        this.modePanel = this.add.rectangle(cx, modeY + 56, 340, 116, 0x08101c, 0.93).setDepth(9);
 
         this.add.text(cx, modeY + 10, 'SELECT MODE', {
             fontSize: '10px',
@@ -189,7 +189,6 @@ class MenuScene extends Phaser.Scene {
         this.options[1] = this.add.text(cx, modeY + 32 + this.modeLineHeight, '1P NO HUNGER', optStyle).setOrigin(0.5).setDepth(10);
         this.options[2] = this.add.text(cx, modeY + 32 + this.modeLineHeight * 2, '2 PLAYERS', optStyle).setOrigin(0.5).setDepth(10);
         this.options[3] = this.add.text(cx, modeY + 32 + this.modeLineHeight * 3, '2P NO HUNGER', optStyle).setOrigin(0.5).setDepth(10);
-        this.options[4] = this.add.text(cx, modeY + 32 + this.modeLineHeight * 4, '2D MODE (CLASSIC)', optStyle).setOrigin(0.5).setDepth(10);
 
         // Hidden "flip world" option (revealed by typing FLIP or tapping the title 5 times)
         this.flipUnlocked = false;
@@ -336,52 +335,52 @@ class MenuScene extends Phaser.Scene {
 
         // Make room for the three extra lines (1P, 2P and online FEZ WORLD)
         this.modePanel.destroy();
-        this.modePanel = this.add.rectangle(GAME_WIDTH / 2, this.modeTop + 104, 340, 204, 0x08101c, 0.93).setDepth(9);
+        this.modePanel = this.add.rectangle(GAME_WIDTH / 2, this.modeTop + 88, 340, 188, 0x08101c, 0.93).setDepth(9);
 
         const optStyle = { fontSize: '11px', fontFamily: FONT, padding: FONT_PAD, color: '#fcfcfc' };
-        const y = this.modeTop + 32 + this.modeLineHeight * 5;
+        const y = this.modeTop + 32 + this.modeLineHeight * 4;
         this.flipOption = this.add.text(GAME_WIDTH / 2, y, 'SECRET: FEZ WORLD', optStyle)
             .setOrigin(0.5).setDepth(10).setColor('#ff66cc');
-        this.options[5] = this.flipOption;
+        this.options[4] = this.flipOption;
 
         this.flipZone = this.add.zone(GAME_WIDTH / 2, y, 340, this.modeLineHeight)
             .setOrigin(0.5)
             .setDepth(11)
             .setInteractive({ useHandCursor: true });
         this.flipZone.on('pointerdown', () => {
-            this.selected = 5;
+            this.selected = 4;
             this.updateSelection();
             this.updateControlsHint();
-            this.scene.start('FezScene', { playerCount: 1 });
+            this.scene.start('FezGameScene', { playerCount: 1 });
         });
 
-        const y2 = this.modeTop + 32 + this.modeLineHeight * 6;
+        const y2 = this.modeTop + 32 + this.modeLineHeight * 5;
         this.flipOption2 = this.add.text(GAME_WIDTH / 2, y2, 'SECRET: FEZ WORLD 2P', optStyle)
             .setOrigin(0.5).setDepth(10).setColor('#ff66cc');
-        this.options[6] = this.flipOption2;
+        this.options[5] = this.flipOption2;
 
         this.flipZone2 = this.add.zone(GAME_WIDTH / 2, y2, 340, this.modeLineHeight)
             .setOrigin(0.5)
             .setDepth(11)
             .setInteractive({ useHandCursor: true });
         this.flipZone2.on('pointerdown', () => {
-            this.selected = 6;
+            this.selected = 5;
             this.updateSelection();
             this.updateControlsHint();
-            this.scene.start('FezScene', { playerCount: 2 });
+            this.scene.start('FezGameScene', { playerCount: 2 });
         });
 
-        const y3 = this.modeTop + 32 + this.modeLineHeight * 7;
+        const y3 = this.modeTop + 32 + this.modeLineHeight * 6;
         this.flipOption3 = this.add.text(GAME_WIDTH / 2, y3, 'SECRET: FEZ WORLD ONLINE', optStyle)
             .setOrigin(0.5).setDepth(10).setColor('#ff66cc');
-        this.options[7] = this.flipOption3;
+        this.options[6] = this.flipOption3;
 
         this.flipZone3 = this.add.zone(GAME_WIDTH / 2, y3, 340, this.modeLineHeight)
             .setOrigin(0.5)
             .setDepth(11)
             .setInteractive({ useHandCursor: true });
         this.flipZone3.on('pointerdown', () => {
-            this.selected = 7;
+            this.selected = 6;
             this.updateSelection();
             this.updateControlsHint();
             this.scene.start('FezScene', { playerCount: 2, online: { role: 'host' } });
@@ -413,7 +412,7 @@ class MenuScene extends Phaser.Scene {
     }
 
     changeSelection(dir) {
-        const max = this.flipUnlocked ? 7 : 4;
+        const max = this.flipUnlocked ? 6 : 3;
         this.selected = Phaser.Math.Clamp(this.selected + dir, 0, max);
         this.updateSelection();
         this.updateControlsHint();
@@ -424,7 +423,7 @@ class MenuScene extends Phaser.Scene {
         this.options.forEach((opt, i) => {
             if (this.selected === i) {
                 opt.setColor('#f8b800');
-            } else if (i >= 5) {
+            } else if (i >= 4) {
                 opt.setColor('#ff66cc');
             } else {
                 opt.setColor('#888888');
@@ -433,27 +432,21 @@ class MenuScene extends Phaser.Scene {
     }
 
     updateControlsHint() {
-        if (this.selected === 5) {
+        if (this.selected === 4) {
             this.controlsText.setText(
                 'SECRET MODE: FEZ WORLD!\nQ/E: ROTATE WORLD IN 3D  A/D: MOVE  SPACE: JUMP'
             );
             return;
         }
-        if (this.selected === 6) {
+        if (this.selected === 5) {
             this.controlsText.setText(
                 'SECRET MODE: FEZ WORLD 2P!\nP1: A/D + SPACE  P2: ARROWS + ENTER\nQ/E: ROTATE WORLD  (BOTH MUST REACH THE DOOR)'
             );
             return;
         }
-        if (this.selected === 7) {
+        if (this.selected === 6) {
             this.controlsText.setText(
                 'SECRET MODE: FEZ WORLD ONLINE!\nCREATE A ROOM AND SEND THE LINK TO PLAYER 2\nENTER/TAP: OPEN LOBBY'
-            );
-            return;
-        }
-        if (this.selected === 4) {
-            this.controlsText.setText(
-                '2D MODE (CLASSIC)!\nAD: Move  SPACE: Jump  W: Shoot\nPipe: stand on it + S to hide, W to climb out\nHunt Goombas for Food!'
             );
             return;
         }
@@ -463,7 +456,7 @@ class MenuScene extends Phaser.Scene {
         const tail = noHunger ? '\nRelaxed mode - no hunger!' : '\nHunt Goombas for Food!';
         if (TouchControls.isTouchDevice()) {
             if (is1P) {
-                this.controlsText.setText('TOUCH: LEFT / RIGHT  JUMP  FIRE\nBLOCK  BREAK' + tail);
+                this.controlsText.setText('TOUCH: LEFT / RIGHT  JUMP  FIRE\nDOWN: hide in pipe   BLOCK  BREAK' + tail);
             } else {
                 this.controlsText.setText(
                     'P1: touch buttons or AD+SPACE  W/E/Q\nP2: Arrows+Num0  UP/Num1/Num3' + tail
@@ -471,7 +464,7 @@ class MenuScene extends Phaser.Scene {
             }
         } else if (is1P) {
             this.controlsText.setText(
-                'AD: Move  SPACE: Jump  W: Shoot\nE: Place Block  Q: Break Block' + tail
+                'AD: Move  SPACE: Jump  W: Shoot\nS on pipe: Hide  W: Climb out' + tail
             );
         } else {
             this.controlsText.setText(
@@ -739,27 +732,24 @@ class MenuScene extends Phaser.Scene {
 
     startGame() {
         if (this.selected === 4) {
-            this.scene.start('GameScene', { playerCount: 1, noHunger: false });
+            this.scene.start('FezGameScene', { playerCount: 1 });
             return;
         }
         if (this.selected === 5) {
-            this.scene.start('FezScene', { playerCount: 1 });
+            this.scene.start('FezGameScene', { playerCount: 2 });
             return;
         }
         if (this.selected === 6) {
-            this.scene.start('FezScene', { playerCount: 2 });
-            return;
-        }
-        if (this.selected === 7) {
             this.scene.start('FezScene', { playerCount: 2, online: { role: 'host' } });
             return;
         }
+        // Main modes: classic 2D platformer (GameScene).
         const modes = [
             { playerCount: 1, noHunger: false },
             { playerCount: 1, noHunger: true },
             { playerCount: 2, noHunger: false },
             { playerCount: 2, noHunger: true }
         ];
-        this.scene.start('FezGameScene', modes[this.selected]);
+        this.scene.start('GameScene', modes[this.selected]);
     }
 }
