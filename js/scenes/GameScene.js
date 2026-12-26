@@ -275,6 +275,9 @@ class GameScene extends Phaser.Scene {
 
         this.levelData = levelData;
 
+        // Plain pipes (2 tiles wide, bottom on row 12) that can be hidden in.
+        this.pipes = [];
+
         for (let r = 0; r < LEVEL_ROWS; r++) {
             for (let c = 0; c < LEVEL_COLS; c++) {
                 const tile = levelData[r][c];
@@ -305,9 +308,26 @@ class GameScene extends Phaser.Scene {
                 } else if (tile >= TILES.PIPE_TL && tile <= TILES.PIPE_BR) {
                     const tex = this.tileTextures[tile];
                     this.pipeLayer.create(x, y, tex);
+                    if (tile === TILES.PIPE_TL) {
+                        const height = 12 - r;
+                        this.pipes.push({
+                            col: c,
+                            x: c * TILE + TILE,
+                            topRow: r,
+                            topY: r * TILE,
+                            height,
+                            hasPiranha: false
+                        });
+                    }
                 }
             }
         }
+
+        // Hide prompt labels (shown while standing on a plain pipe).
+        this.pipeHints = [
+            this.makePipeHint('S / ↓  HIDE'),
+            this.makePipeHint('↓  HIDE')
+        ];
 
         // Place hidden blocks in random empty spots
         this.placeHiddenBlocks(levelData);
@@ -548,6 +568,10 @@ class GameScene extends Phaser.Scene {
         plantData.forEach(pd => {
             const plant = new PiranhaPlant(this, pd.col, pd.topRow);
             this.piranhaPlants.push(plant);
+            // Piranha plants stay tucked in while a player is near the pipe,
+            // so hiding works in every pipe (even with a plant).
+            const pipe = this.pipes.find(pp => Math.abs(pp.x - plant.pipeX) < 1);
+            if (pipe) pipe.hasPiranha = true;
         });
     }
 
@@ -646,6 +670,7 @@ class GameScene extends Phaser.Scene {
 
             // Coin collection
             this.physics.add.overlap(player, this.coins, (p, coin) => {
+                if (p.hiddenInPipe) return;
                 this.collectCoin(coin);
             });
 
@@ -678,7 +703,7 @@ class GameScene extends Phaser.Scene {
 
             // Invader bomb hits player
             this.physics.add.overlap(player, this.invaderBombs, (p, bomb) => {
-                if (!p.alive || p.invincible) return;
+                if (p.isUntouchable()) return;
                 bomb.destroy();
                 p.die();
                 this.checkGameOver();
@@ -686,7 +711,7 @@ class GameScene extends Phaser.Scene {
 
             // Player vs invader: stomp from above = kill, else die
             this.physics.add.overlap(player, this.invaders, (p, inv) => {
-                if (!p.alive || p.invincible || !inv.alive) return;
+                if (p.isUntouchable() || !inv.alive) return;
                 if (p.hasFire) {
                     inv.die();
                     this.addScore(SCORE.INVADER);
@@ -706,6 +731,7 @@ class GameScene extends Phaser.Scene {
 
             // Flag overlap
             this.physics.add.overlap(player, this.flag.parts, (p) => {
+                if (p.hiddenInPipe) return;
                 this.reachFlag(p);
             });
         });
@@ -796,7 +822,7 @@ class GameScene extends Phaser.Scene {
             // Boss vs Players
             players.forEach(player => {
                 this.physics.add.overlap(player, this.boss, (p, boss) => {
-                    if (!p.alive || p.invincible || !boss.alive) return;
+                    if (p.isUntouchable() || !boss.alive) return;
                     if (p.hasFire) {
                         boss.takeHit();
                     } else {
@@ -939,7 +965,7 @@ class GameScene extends Phaser.Scene {
     }
 
     collectMushroom(player, mush) {
-        if (!mush.active || !player.alive) return;
+        if (!mush.active || !player.alive || player.hiddenInPipe) return;
         mush.destroy();
         this.addScore(SCORE.MUSHROOM);
 
@@ -1042,7 +1068,7 @@ class GameScene extends Phaser.Scene {
         // Overlap with players
         [this.player1, this.player2].forEach(player => {
             this.physics.add.overlap(player, food, (p, f) => {
-                if (!f.active || !p.alive) return;
+                if (!f.active || !p.alive || p.hiddenInPipe) return;
                 p.feed(HUNGER.GOOMBA_FOOD);
                 f.destroy();
                 // Popup
@@ -1095,7 +1121,7 @@ class GameScene extends Phaser.Scene {
     }
 
     playerEnemyCollision(player, goomba) {
-        if (!player.alive || player.invincible) return;
+        if (player.isUntouchable()) return;
         if (!goomba.alive) return;
 
         // Fire power-up: kill on any touch
@@ -1119,7 +1145,7 @@ class GameScene extends Phaser.Scene {
     }
 
     playerKoopaCollision(player, koopa) {
-        if (!player.alive || player.invincible) return;
+        if (player.isUntouchable()) return;
         if (!koopa.active) return;
 
         // Fire power-up: kill on any touch
@@ -1157,7 +1183,7 @@ class GameScene extends Phaser.Scene {
     }
 
     playerShellCollision(player, shell) {
-        if (!player.alive || player.invincible) return;
+        if (player.isUntouchable()) return;
 
         if (!shell.moving || player.hasFire) {
             // Kick the shell (or fire player always kicks)
@@ -1223,7 +1249,7 @@ class GameScene extends Phaser.Scene {
     }
 
     playerPiranhaCollision(player, plant) {
-        if (!player.alive || player.invincible) return;
+        if (player.isUntouchable()) return;
         if (!plant.active) return;
         if (plant.state === 'hidden') return;
 
@@ -1239,7 +1265,7 @@ class GameScene extends Phaser.Scene {
     }
 
     reachFlag(player) {
-        if (player.finished || !player.alive) return;
+        if (player.finished || !player.alive || player.hiddenInPipe) return;
 
         // Score based on grab height (higher = more points)
         const grabY = player.y;
@@ -1385,6 +1411,131 @@ class GameScene extends Phaser.Scene {
         });
     }
 
+    // --- Pipe hiding ---------------------------------------------------------
+    makePipeHint(label) {
+        return this.add.text(0, 0, label, {
+            fontSize: '6px',
+            fontFamily: FONT,
+            padding: FONT_PAD,
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 2
+        }).setOrigin(0.5, 1).setDepth(25).setVisible(false);
+    }
+
+    findHidePipe(player) {
+        if (!this.pipes) return null;
+        const feetY = player.body.bottom;
+        for (const pipe of this.pipes) {
+            if (Math.abs(player.x - pipe.x) > 12) continue;
+            if (Math.abs(feetY - pipe.topY) > 3) continue;
+            return pipe;
+        }
+        return null;
+    }
+
+    updatePipeHide(player, input, delta, hintIndex) {
+        if (!player) return;
+        if (player.pipeInvuln > 0) player.pipeInvuln = Math.max(0, player.pipeInvuln - delta);
+        const hint = this.pipeHints ? this.pipeHints[hintIndex] : null;
+        if (!player.alive || player.finished) {
+            if (player.hiddenInPipe) this.cleanupPipeHide(player);
+            if (hint) hint.setVisible(false);
+            return;
+        }
+        if (player.hiddenInPipe) {
+            if (hint) hint.setVisible(false);
+            const h = player.hiddenInPipe;
+            h.elapsed += delta;
+            const remain = Math.max(0, h.duration - h.elapsed);
+            const frac = remain / h.duration;
+            if (h.bar && h.bar.active) {
+                h.bar.setDisplaySize(Math.max(0.01, 26 * frac), 3);
+                h.bar.setFillStyle(frac > 0.35 ? 0x50d848 : 0xff5030);
+            }
+            if (input.upJustDown || h.elapsed >= h.duration) {
+                this.exitPipe(player, h.elapsed >= h.duration);
+            }
+            return;
+        }
+        const pipe = player.body.blocked.down ? this.findHidePipe(player) : null;
+        if (hint) {
+            if (pipe) hint.setPosition(pipe.x, pipe.topY - 4).setVisible(true);
+            else hint.setVisible(false);
+        }
+        if (pipe && input.downJustDown) {
+            this.enterPipe(player, pipe);
+            if (hint) hint.setVisible(false);
+        }
+    }
+
+    enterPipe(player, pipe) {
+        if (!player.enterPipe(pipe)) return;
+        const h = player.hiddenInPipe;
+        const y = pipe.topY - 18;
+        h.barBg = this.add.rectangle(pipe.x, y, 28, 5, 0x222222).setDepth(25);
+        h.bar = this.add.rectangle(pipe.x - 13, y, 26, 3, 0x50d848).setOrigin(0, 0.5).setDepth(26);
+        this.pipePuff(pipe.x, pipe.topY);
+    }
+
+    exitPipe(player, timedOut) {
+        const h = player.hiddenInPipe;
+        if (!h) return;
+        const pipe = h.pipe;
+        if (h.bar && h.bar.active) h.bar.destroy();
+        if (h.barBg && h.barBg.active) h.barBg.destroy();
+        player.exitPipe();
+        player.pipeInvuln = 500;
+        this.pipePuff(pipe.x, pipe.topY);
+        if (timedOut) {
+            const popup = this.add.text(pipe.x, pipe.topY - 22, 'POP!', {
+                fontSize: '7px',
+                fontFamily: FONT,
+                padding: FONT_PAD,
+                color: '#f8b800',
+                stroke: '#000000',
+                strokeThickness: 2
+            }).setOrigin(0.5).setDepth(30);
+            this.tweens.add({
+                targets: popup,
+                y: popup.y - 14,
+                alpha: 0,
+                duration: 600,
+                onComplete: () => popup.destroy()
+            });
+        }
+    }
+
+    cleanupPipeHide(player) {
+        const h = player.hiddenInPipe;
+        if (!h) return;
+        if (h.bar && h.bar.active) h.bar.destroy();
+        if (h.barBg && h.barBg.active) h.barBg.destroy();
+        player.hiddenInPipe = null;
+        player.setVisible(true);
+        player.body.checkCollision.none = false;
+        player.body.setAllowGravity(true);
+    }
+
+    pipePuff(x, y) {
+        for (let i = 0; i < 5; i++) {
+            const puff = this.add.rectangle(
+                x + (i - 2) * 4,
+                y - 4,
+                3, 3,
+                i % 2 ? 0x50d848 : 0xfcfcfc
+            ).setDepth(25);
+            this.tweens.add({
+                targets: puff,
+                x: puff.x + (i - 2) * 5,
+                y: y - 18 - (i % 2) * 4,
+                alpha: 0,
+                duration: 320,
+                onComplete: () => puff.destroy()
+            });
+        }
+    }
+
     update(time, delta) {
         if (this.gameOver || this.levelComplete) return;
 
@@ -1401,6 +1552,10 @@ class GameScene extends Phaser.Scene {
             p1Input.left = p1Input.right;
             p1Input.right = l;
         }
+        const p1WasHidden = !!this.player1.hiddenInPipe;
+        this.updatePipeHide(this.player1, p1Input, delta, 0);
+        // Pressing up inside a pipe climbs out and must not fire a shot.
+        if (p1WasHidden) p1Input.shootJustDown = false;
         this.player1.handleInput(p1Input);
         if (this.playerCount >= 2) {
             const p2Input = this.inputManager.getP2();
@@ -1409,13 +1564,16 @@ class GameScene extends Phaser.Scene {
                 p2Input.left = p2Input.right;
                 p2Input.right = l;
             }
+            const p2WasHidden = !!this.player2.hiddenInPipe;
+            this.updatePipeHide(this.player2, p2Input, delta, 1);
+            if (p2WasHidden) p2Input.shootJustDown = false;
             this.player2.handleInput(p2Input);
         }
 
-        // Hunger
+        // Hunger (paused while hidden inside a pipe)
         if (!this.noHunger) {
-            this.player1.updateHunger(delta);
-            if (this.playerCount >= 2) {
+            if (!this.player1.hiddenInPipe) this.player1.updateHunger(delta);
+            if (this.playerCount >= 2 && !this.player2.hiddenInPipe) {
                 this.player2.updateHunger(delta);
             }
         }
@@ -1466,7 +1624,7 @@ class GameScene extends Phaser.Scene {
 
         // Fire effect particles
         [this.player1, this.player2].forEach(p => {
-            if (p.alive && p.hasFire) {
+            if (p.alive && p.hasFire && !p.hiddenInPipe) {
                 p.fireParticleTimer += delta;
                 if (p.fireParticleTimer > 120) {
                     p.fireParticleTimer = 0;

@@ -65,6 +65,13 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   Player 2, who just opens it; host simulates and sends WebRTC snapshots, guest sends
   inputs; both must reach the door together.
 - Two playable characters (Nadya, Mark), 1P / local 2P / online co-op.
+- **Pipe hiding (legacy 2D levels)**: stand on top of any pipe and press down — `S` for P1,
+  `↓` for P2, or the on-screen `DOWN` button — to hide inside. Hiding lasts `2s × pipe height`
+  (2 blocks — 4 s, 3 — 6 s, 4 — 8 s); a green→red bar above the pipe shows the remaining time.
+  While hidden you cannot move, shoot or be hurt by enemies, shells, piranha plants, bombs or
+  the boss, and hunger pauses. Press `W` (P1) / `↑` (P2) to climb out early, or the timer runs
+  out and you pop out automatically. Piranha plants stay tucked in while a player is at their
+  pipe.
 - Legacy 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is still in the
   codebase but the menu now launches the FEZ engine.
 - All sprites/blocks are generated at runtime — there are no image assets.

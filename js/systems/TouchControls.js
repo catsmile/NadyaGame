@@ -1,10 +1,10 @@
 // On-screen touch controls for tablets/phones (player 1).
 // DOM buttons feed a small state object that InputManager merges with the keyboard.
 const TouchControls = (() => {
-    const ACTIONS = ['left', 'right', 'jump', 'shoot', 'place', 'remove'];
-    const state = { left: false, right: false, jump: false, shoot: false, place: false, remove: false };
+    const ACTIONS = ['left', 'right', 'jump', 'shoot', 'down', 'place', 'remove'];
+    const state = { left: false, right: false, jump: false, shoot: false, down: false, place: false, remove: false };
     // Edge-triggered actions: consumed once per press by InputManager.
-    const pressed = { jump: false, shoot: false, place: false, remove: false };
+    const pressed = { jump: false, shoot: false, down: false, place: false, remove: false };
     let enabled = false;
     let initialized = false;
 

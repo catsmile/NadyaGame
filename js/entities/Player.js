@@ -25,6 +25,10 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.shootCooldownTimer = 0;
         this.respawnId = 0;
 
+        // Pipe hiding: { pipe, elapsed, duration, bar, barBg } while inside
+        this.hiddenInPipe = null;
+        this.pipeInvuln = 0;
+
         scene.add.existing(this);
         scene.physics.add.existing(this);
 
@@ -34,8 +38,48 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.setDepth(10);
     }
 
+    // Fully hidden inside a pipe: no enemy, projectile or boss can touch us.
+    isUntouchable() {
+        return !this.alive || this.invincible || this.pipeInvuln > 0 || !!this.hiddenInPipe;
+    }
+
+    // Tuck into a pipe: 2 blocks = 4s, 3 blocks = 6s, 4 blocks = 8s.
+    enterPipe(pipe) {
+        if (!this.alive || this.finished || this.hiddenInPipe) return false;
+        this.hiddenInPipe = {
+            pipe,
+            elapsed: 0,
+            duration: 2000 * pipe.height,
+            bar: null,
+            barBg: null
+        };
+        this.setVelocity(0, 0);
+        this.body.setAllowGravity(false);
+        this.body.checkCollision.none = true;
+        this.setPosition(pipe.x, pipe.topY + 8);
+        this.setVisible(false);
+        return true;
+    }
+
+    exitPipe() {
+        const h = this.hiddenInPipe;
+        if (!h) return null;
+        const pipe = h.pipe;
+        this.hiddenInPipe = null;
+        this.setVisible(true);
+        this.body.checkCollision.none = false;
+        this.body.setAllowGravity(true);
+        this.setPosition(pipe.x, pipe.topY - 8);
+        this.setVelocity(0, -180);
+        return pipe;
+    }
+
     handleInput(input) {
         if (!this.alive || this.finished) return;
+        if (this.hiddenInPipe) {
+            this.setVelocity(0, 0);
+            return;
+        }
 
         const onGround = this.body.blocked.down;
 
@@ -144,6 +188,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
 
     die() {
         if (!this.alive || this.invincible) return;
+        if (this.hiddenInPipe && this.scene.cleanupPipeHide) this.scene.cleanupPipeHide(this);
         this.alive = false;
         this.hasFire = false;
         this.hasLowGrav = false;
@@ -172,7 +217,9 @@ class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     respawn(x, y) {
+        if (this.hiddenInPipe && this.scene.cleanupPipeHide) this.scene.cleanupPipeHide(this);
         this.respawnId++;
+        this.pipeInvuln = 0;
         this.alive = true;
         this.finished = false;
         this.setPosition(x, y);
@@ -218,6 +265,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
 
     // NES-style flag sequence: grab pole -> slide down -> hop off -> walk to castle
     startFlagSlide(poleX, topY, bottomY, onComplete) {
+        if (this.hiddenInPipe && this.scene.cleanupPipeHide) this.scene.cleanupPipeHide(this);
         this.finished = true;
         this.body.setAllowGravity(false);
         this.setVelocity(0, 0);
