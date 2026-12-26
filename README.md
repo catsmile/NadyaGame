@@ -79,9 +79,9 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   the boss, and hunger pauses. Press `W` (P1) / `↑` (P2) to climb out early, or the timer runs
   out and you pop out automatically. Piranha plants tuck into their pipe whenever a player is
   standing on top of it or hiding inside, so every pipe is safe to hide in.
-- **Alien invasion (legacy 2D levels)**: every one of the 10 2D levels is swarmed by
-  300–536 invaders — hand-placed ones plus a dense deterministic flock of 300–525 hovering,
-  bobbing, patrolling aliens across the sky (~20–40 on screen at once, 16% are 1.5× big and
+- **Alien invasion (2D levels)**: every one of the 10 2D levels is swarmed by
+  154–274 invaders — hand-placed ones plus a deterministic flock of 150–263 hovering,
+  bobbing, patrolling aliens across the sky (~10–20 on screen at once, 16% are 1.5× big and
   tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap; active invaders
   drop bombs, capped at 3–5 bombs in the air at once (more on later levels). Shoot them
   (500 pts), stomp them from above or burn them with fire; touching one hurts.

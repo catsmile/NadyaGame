@@ -604,7 +604,7 @@ class GameScene extends Phaser.Scene {
             return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
         const lv = Math.max(1, Math.min(10, level || 1));
-        const count = 300 + (lv - 1) * 25; // 300 (1-1) .. 525 (1-10)
+        const count = Math.round((300 + (lv - 1) * 25) / 2); // half of the old swarm: 150 .. 263
         const colMin = 3, colMax = 204;
         const tints = [0xffffff, 0xb8ffb8, 0x9dff9d, 0xfff0a0, 0xd0c8ff, 0xa0f0ff];
         for (let i = 0; i < count; i++) {
