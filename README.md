@@ -79,6 +79,8 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   the boss, and hunger pauses. Press `W` (P1) / `↑` (P2) to climb out early, or the timer runs
   out and you pop out automatically. Piranha plants tuck into their pipe whenever a player is
   standing on top of it or hiding inside, so every pipe is safe to hide in.
+- **Infinite timer (2D levels)**: the level timer never runs out — HUD `TIME` shows `INF`,
+  and only hunger, enemies or falling can kill you (no more time-up game over).
 - **Alien invasion (2D levels)**: every one of the 10 2D levels is swarmed by
   42–77 invaders — hand-placed ones plus a deterministic flock of 38–66 hovering,
   bobbing, patrolling aliens across the sky (~3–6 on screen at once, 16% are 1.5× big and

@@ -34,7 +34,7 @@ class HUDScene extends Phaser.Scene {
 
         // Timer
         this.add.text(630, 16, 'TIME', style);
-        this.timerText = this.add.text(630, 38, '300', smallStyle);
+        this.timerText = this.add.text(630, 38, this.gameScene.infiniteTimer ? 'INF' : '300', smallStyle);
 
         // Hunger bars (hidden in no-hunger mode)
         this.showHunger = !this.gameScene.noHunger;
@@ -57,7 +57,9 @@ class HUDScene extends Phaser.Scene {
 
         this.scoreText.setText(String(this.gameScene.score).padStart(6, '0'));
         this.coinText.setText('x' + String(this.gameScene.coinCount).padStart(2, '0'));
-        this.timerText.setText(String(this.gameScene.gameTimer).padStart(3, '0'));
+        this.timerText.setText(this.gameScene.infiniteTimer
+            ? 'INF'
+            : String(this.gameScene.gameTimer).padStart(3, '0'));
 
         // Hunger bars
         if (this.showHunger) {

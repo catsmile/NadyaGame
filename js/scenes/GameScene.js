@@ -15,7 +15,9 @@ class GameScene extends Phaser.Scene {
     create() {
         this.score = this.startScore;
         this.coinCount = this.startCoins;
-        this.gameTimer = this.level >= 10 ? 180 : TIMER_START;
+        // 2D mode: the level timer never runs out (HUD shows INF).
+        this.infiniteTimer = true;
+        this.gameTimer = Infinity;
         this.gameOver = false;
         this.levelComplete = false;
         this.flagBannerDropped = false;
@@ -87,14 +89,6 @@ class GameScene extends Phaser.Scene {
 
         // Collisions
         this.setupCollisions();
-
-        // Timer event
-        this.timerEvent = this.time.addEvent({
-            delay: 1000,
-            callback: this.tickTimer,
-            callbackScope: this,
-            loop: true
-        });
 
         // Launch HUD
         this.scene.launch('HUDScene', {
@@ -1410,6 +1404,8 @@ class GameScene extends Phaser.Scene {
     }
 
     tickTimer() {
+        // Infinite timer: time never runs out in 2D mode.
+        if (this.infiniteTimer) return;
         if (this.gameOver || this.levelComplete) return;
         this.gameTimer--;
         if (this.gameTimer <= 0) {
