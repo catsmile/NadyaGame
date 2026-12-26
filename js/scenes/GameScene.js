@@ -584,6 +584,53 @@ class GameScene extends Phaser.Scene {
             // Re-set after group.add resets body
             invader.body.setAllowGravity(false);
         });
+
+        // VERY many invaders: a dense, deterministic swarm over the whole level.
+        this.buildInvaderSwarm(this.level).forEach(id => {
+            const invader = new Invader(this, id.x, id.y, id.opts);
+            this.invaders.add(invader);
+            invader.body.setAllowGravity(false);
+        });
+    }
+
+    buildInvaderSwarm(level) {
+        const list = [];
+        let seed = (0x1b873593 ^ ((level || 1) * 2654435761)) >>> 0;
+        const rnd = () => {
+            seed = (seed + 0x6d2b79f5) >>> 0;
+            let t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const lv = Math.max(1, Math.min(10, level || 1));
+        const count = 300 + (lv - 1) * 25; // 300 (1-1) .. 525 (1-10)
+        const colMin = 3, colMax = 204;
+        const tints = [0xffffff, 0xb8ffb8, 0x9dff9d, 0xfff0a0, 0xd0c8ff, 0xa0f0ff];
+        for (let i = 0; i < count; i++) {
+            const col = colMin + ((i + rnd()) / count) * (colMax - colMin);
+            const row = 1.0 + rnd() * 5.2; // sky rows ~1..6
+            const big = rnd() < 0.16;
+            list.push({
+                x: col * TILE + TILE / 2,
+                y: row * TILE + TILE / 2,
+                opts: {
+                    dir: rnd() < 0.5 ? -1 : 1,
+                    speed: 16 + rnd() * 36,
+                    patrolHalf: 28 + rnd() * 64,
+                    bobAmp: 4 + rnd() * 14,
+                    bobSpeed: 0.0012 + rnd() * 0.0022,
+                    bobPhase: rnd() * Math.PI * 2,
+                    scale: big ? 1.5 : 1,
+                    tint: tints[Math.floor(rnd() * tints.length)]
+                }
+            });
+        }
+        return list;
+    }
+
+    maxInvaderBombs() {
+        return 3 + Math.floor((this.level || 1) / 4); // 3..5 bombs at once
     }
 
     findBossSpawnCol() {

@@ -72,6 +72,12 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   the boss, and hunger pauses. Press `W` (P1) / `↑` (P2) to climb out early, or the timer runs
   out and you pop out automatically. Piranha plants stay tucked in while a player is at their
   pipe.
+- **Alien invasion (legacy 2D levels)**: every one of the 10 2D levels is swarmed by
+  300–536 invaders — hand-placed ones plus a dense deterministic flock of 300–525 hovering,
+  bobbing, patrolling aliens across the sky (~20–40 on screen at once, 16% are 1.5× big and
+  tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap; active invaders
+  drop bombs, capped at 3–5 bombs in the air at once (more on later levels). Shoot them
+  (500 pts), stomp them from above or burn them with fire; touching one hurts.
 - Legacy 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is still in the
   codebase but the menu now launches the FEZ engine.
 - All sprites/blocks are generated at runtime — there are no image assets.

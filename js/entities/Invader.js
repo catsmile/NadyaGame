@@ -1,10 +1,20 @@
 class Invader extends Phaser.Physics.Arcade.Sprite {
-    constructor(scene, x, y) {
+    constructor(scene, x, y, opts = {}) {
         super(scene, x, y, 'invader_0');
         this.alive = true;
         this.activated = false;
-        this.startDir = Math.random() < 0.5 ? -1 : 1;
+        this.startDir = opts.dir !== undefined ? opts.dir : (Math.random() < 0.5 ? -1 : 1);
         this.bombTimer = null;
+
+        // Swarm tuning (defaults match the classic hand-placed invaders).
+        this.homeX = x;
+        this.baseY = y;
+        this.speed = opts.speed || INVADER.SPEED;
+        this.patrolHalf = opts.patrolHalf !== undefined ? opts.patrolHalf : null;
+        this.bobAmp = opts.bobAmp || 0;
+        this.bobSpeed = opts.bobSpeed || 0.002;
+        this.bobPhase = opts.bobPhase || 0;
+        this.bobT = 0;
 
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -13,6 +23,8 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
         this.setSize(14, 12);
         this.setOffset(1, 2);
         this.setDepth(5);
+        if (opts.scale) this.setScale(opts.scale);
+        if (opts.tint !== undefined) this.setTint(opts.tint);
 
         this.play('invader_fly');
     }
@@ -20,28 +32,60 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
     update() {
         if (!this.alive || !this.body) return;
 
-        // Activate when entering camera view
+        const cam = this.scene.cameras.main;
+        const viewLeft = cam.worldView.x;
+        const viewRight = viewLeft + cam.worldView.width;
+
+        // Activate when entering (or re-entering) the camera view.
         if (!this.activated) {
-            const cam = this.scene.cameras.main;
-            const viewRight = cam.worldView.x + cam.worldView.width;
-            if (this.x < viewRight + TILE * 2) {
+            if (this.x < viewRight + TILE * 3 && this.x > viewLeft - TILE * 3) {
                 this.activated = true;
-                this.setVelocityX(this.startDir * INVADER.SPEED);
+                this.setVelocityX(this.startDir * this.speed);
                 this.startBombing();
             }
             return;
         }
 
-        // Reverse at screen edges (stay within a range around spawn)
-        if (this.body.blocked.left || this.x < this.scene.cameras.main.worldView.x - TILE) {
-            this.setVelocityX(INVADER.SPEED);
-        } else if (this.body.blocked.right || this.x > this.scene.cameras.main.worldView.x + VIEW_WIDTH + TILE) {
-            this.setVelocityX(-INVADER.SPEED);
+        // Park far-away aliens so huge swarms stay cheap and local.
+        if (this.x < viewLeft - TILE * 6 || this.x > viewRight + TILE * 6) {
+            this.deactivate();
+            return;
+        }
+
+        // Hover bobbing for swarm invaders.
+        if (this.bobAmp > 0) {
+            const dt = this.scene.game.loop.delta || 16.67;
+            this.bobT += dt;
+            this.y = this.baseY + Math.sin(this.bobT * this.bobSpeed + this.bobPhase) * this.bobAmp;
+        }
+
+        if (this.patrolHalf !== null) {
+            // Patrol around the spawn column.
+            if (this.x <= this.homeX - this.patrolHalf) this.setVelocityX(this.speed);
+            else if (this.x >= this.homeX + this.patrolHalf) this.setVelocityX(-this.speed);
+        } else {
+            // Classic invaders: reverse at screen edges.
+            if (this.body.blocked.left || this.x < viewLeft - TILE) {
+                this.setVelocityX(INVADER.SPEED);
+            } else if (this.body.blocked.right || this.x > viewLeft + VIEW_WIDTH + TILE) {
+                this.setVelocityX(-INVADER.SPEED);
+            }
         }
 
         // Destroy if fell way off screen
         if (this.y > LEVEL_ROWS * TILE + 32) {
             this.die();
+        }
+    }
+
+    deactivate() {
+        this.activated = false;
+        this.setVelocity(0, 0);
+        this.y = this.baseY;
+        this.bobT = 0;
+        if (this.bombTimer) {
+            this.bombTimer.remove(false);
+            this.bombTimer = null;
         }
     }
 
@@ -62,9 +106,11 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
 
     dropBomb() {
         if (!this.alive || !this.active) return;
-        if (this.scene && this.scene.spawnInvaderBomb) {
-            this.scene.spawnInvaderBomb(this.x, this.y + 8);
-        }
+        if (!this.scene || !this.scene.spawnInvaderBomb) return;
+        // Huge swarms would otherwise turn the sky into a solid wall of bombs.
+        const maxBombs = this.scene.maxInvaderBombs ? this.scene.maxInvaderBombs() : 4;
+        if (this.scene.invaderBombs && this.scene.invaderBombs.getLength() >= maxBombs) return;
+        this.scene.spawnInvaderBomb(this.x, this.y + 8);
     }
 
     die() {
