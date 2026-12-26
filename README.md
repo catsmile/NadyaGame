@@ -82,8 +82,8 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
 - **Infinite timer (2D levels)**: the level timer never runs out — HUD `TIME` shows `INF`,
   and only hunger, enemies or falling can kill you (no more time-up game over).
 - **Alien invasion (2D levels)**: every one of the 10 2D levels is swarmed by
-  42–77 invaders — hand-placed ones plus a deterministic flock of 38–66 hovering,
-  bobbing, patrolling aliens across the sky (~3–6 on screen at once, 16% are 1.5× big and
+  23–44 invaders — hand-placed ones plus a deterministic flock of 19–33 hovering,
+  bobbing, patrolling aliens across the sky (1–4 on screen at once, 16% are 1.5× big and
   tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap; active invaders
   drop bombs, capped at 3–5 bombs in the air at once (more on later levels). Shoot them
   (500 pts), stomp them from above or burn them with fire; touching one hurts. Every killed
