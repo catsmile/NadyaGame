@@ -1095,7 +1095,12 @@ class GameScene extends Phaser.Scene {
         }
     }
 
-    spawnFood(x, y) {
+    // A shot/stomped/burned alien drops food; it pops out and falls down to the ground.
+    spawnInvaderFood(x, y) {
+        this.spawnFood(x, Math.max(24, y), { pop: 60, spread: 22 });
+    }
+
+    spawnFood(x, y, opts = {}) {
         const food = this.physics.add.image(x, y - 8, 'food');
         food.setDepth(5);
         food.setSize(14, 8);
@@ -1104,13 +1109,16 @@ class GameScene extends Phaser.Scene {
         this.foodItems.add(food);
 
         // Pop up
-        food.setVelocityY(-120);
-        food.setVelocityX(Phaser.Math.Between(-30, 30));
+        const pop = opts.pop !== undefined ? opts.pop : 120;
+        const spread = opts.spread !== undefined ? opts.spread : 30;
+        food.setVelocityY(-pop);
+        food.setVelocityX(Phaser.Math.Between(-spread, spread));
 
         // Collide with terrain
         this.physics.add.collider(food, this.groundLayer);
         this.physics.add.collider(food, this.brickLayer);
         this.physics.add.collider(food, this.pipeLayer);
+        this.physics.add.collider(food, this.questionLayer);
 
         // Overlap with players
         [this.player1, this.player2].forEach(player => {

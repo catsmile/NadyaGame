@@ -116,6 +116,12 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
     die() {
         if (!this.alive) return;
         this.alive = false;
+        const scene = this.scene;
+        const dropX = this.x;
+        const dropY = this.y;
+        // Killed invaders drop food (big ones drop two pieces).
+        const foodPieces = this.scaleX > 1.2 ? 2 : 1;
+        const canDropFood = dropY <= LEVEL_ROWS * TILE && dropY > 0;
 
         if (this.bombTimer) {
             this.bombTimer.remove(false);
@@ -138,5 +144,11 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
         }
 
         this.destroy();
+
+        if (canDropFood && scene && scene.spawnInvaderFood) {
+            for (let i = 0; i < foodPieces; i++) {
+                scene.spawnInvaderFood(dropX + (i === 0 ? 0 : (i % 2 ? 6 : -6)), dropY);
+            }
+        }
     }
 }

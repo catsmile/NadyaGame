@@ -84,7 +84,9 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   bobbing, patrolling aliens across the sky (~3–6 on screen at once, 16% are 1.5× big and
   tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap; active invaders
   drop bombs, capped at 3–5 bombs in the air at once (more on later levels). Shoot them
-  (500 pts), stomp them from above or burn them with fire; touching one hurts.
+  (500 pts), stomp them from above or burn them with fire; touching one hurts. Every killed
+  alien drops food that pops out and falls to the ground (big 1.5× aliens drop two pieces),
+  so shooting the swarm also feeds you (+hunger, like goomba food).
 - Classic 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is the main
   game launched by the normal 1P/2P menu modes.
 - All sprites/blocks are generated at runtime — there are no image assets.
