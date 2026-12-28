@@ -18,17 +18,38 @@ class Goomba extends Phaser.Physics.Arcade.Sprite {
     update() {
         if (!this.alive || !this.body) return;
 
+        const cam = this.scene.cameras.main;
+        const viewLeft = cam.worldView.x;
+        const viewRight = viewLeft + cam.worldView.width;
+
+        // Fell off the level: gone for good.
+        if (this.y > LEVEL_ROWS * TILE + 32) {
+            this.destroy();
+            return;
+        }
+
+        // Park enemies far outside the camera (no physics/anim work for the horde).
+        if (this.x < viewLeft - TILE * 5 || this.x > viewRight + TILE * 5) {
+            if (this.body.enable) {
+                this.body.enable = false;
+                this.setVelocity(0, 0);
+                this.anims.pause();
+            }
+            this.activated = false;
+            return;
+        }
+
+        // Wake up when the camera gets close.
+        if (!this.body.enable) {
+            this.body.enable = true;
+            this.body.reset(this.x, this.y);
+            this.anims.resume();
+        }
+
         // Activate when entering camera view
         if (!this.activated) {
-            const cam = this.scene.cameras.main;
-            const viewLeft = cam.worldView.x;
-            const viewRight = viewLeft + cam.worldView.width;
-            if (this.x > viewLeft - TILE && this.x < viewRight + TILE) {
-                this.activated = true;
-                this.setVelocityX(this.startDir * ENEMY.GOOMBA_SPEED);
-            } else {
-                this.setVelocityX(0);
-            }
+            this.activated = true;
+            this.setVelocityX(this.startDir * ENEMY.GOOMBA_SPEED);
             return;
         }
 
@@ -37,11 +58,6 @@ class Goomba extends Phaser.Physics.Arcade.Sprite {
             this.setVelocityX(ENEMY.GOOMBA_SPEED);
         } else if (this.body.blocked.right) {
             this.setVelocityX(-ENEMY.GOOMBA_SPEED);
-        }
-
-        // Fall off screen
-        if (this.y > LEVEL_ROWS * TILE + 32) {
-            this.destroy();
         }
     }
 

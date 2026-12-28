@@ -554,6 +554,65 @@ class GameScene extends Phaser.Scene {
                 this.koopas.add(koopa);
             }
         });
+
+        // VERY many ground enemies: a dense, deterministic horde of goombas and
+        // koopas along every walkable surface of the level.
+        this.buildEnemyHorde(this.level).forEach(ed => {
+            if (ed.type === 'goomba') {
+                const goomba = new Goomba(this, ed.x, ed.y);
+                goomba.startDir = ed.dir;
+                this.goombas.add(goomba);
+            } else {
+                const koopa = new Koopa(this, ed.x, ed.y);
+                koopa.startDir = ed.dir;
+                koopa.setFlipX(ed.dir > 0);
+                this.koopas.add(koopa);
+            }
+        });
+    }
+
+    buildEnemyHorde(level) {
+        const list = [];
+        const d = LevelData.getLevel(level || 1);
+        let seed = (0x9e3779b9 ^ ((level || 1) * 2246822519)) >>> 0;
+        const rnd = () => {
+            seed = (seed + 0x6d2b79f5) >>> 0;
+            let t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const lv = Math.max(1, Math.min(10, level || 1));
+        const count = 300 + (lv - 1) * 25; // 300 (1-1) .. 525 (1-10)
+        const solid = (r, c) => {
+            if (r < 0 || r >= LEVEL_ROWS || c < 0 || c >= LEVEL_COLS) return false;
+            const t = d[r][c];
+            return t === TILES.GROUND || t === TILES.GROUND_TOP || t === TILES.BRICK ||
+                t === TILES.QUESTION || t === TILES.QUESTION_USED || t === TILES.PIPE_TL ||
+                t === TILES.PIPE_TR || t === TILES.PIPE_BL || t === TILES.PIPE_BR;
+        };
+        const colMin = 18, colMax = LEVEL_COLS - 6; // keep the spawn area safe
+        for (let i = 0; i < count; i++) {
+            const col = colMin + ((i + rnd()) / count) * (colMax - colMin);
+            const c = Math.floor(col);
+            // Find the top surface of the column (first solid tile with headroom).
+            let surfaceRow = -1;
+            for (let r = 2; r <= 12; r++) {
+                if (solid(r, c) && !solid(r - 1, c) && !solid(r - 2, c)) {
+                    surfaceRow = r;
+                    break;
+                }
+            }
+            if (surfaceRow < 0) continue; // pit / no surface
+            // Skip one-tile-wide overhangs that would immediately drop the enemy.
+            list.push({
+                x: Math.floor(col * TILE) + TILE / 2,
+                y: surfaceRow * TILE - TILE / 2,
+                type: rnd() < 0.62 ? 'goomba' : 'koopa',
+                dir: rnd() < 0.5 ? -1 : 1
+            });
+        }
+        return list;
     }
 
     createPiranhaPlants() {
