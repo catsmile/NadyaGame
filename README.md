@@ -96,7 +96,7 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
 - **Difficulty (2D levels)**: the menu's top-right badge shows `◀ EASY / NORMAL / HARD ▶`
   (press `←`/`→` or tap it; the choice is remembered and can be changed for a saved game
   too). HUD shows `DIFF`. Effects: enemy (goomba/koopa) speed ×0.65 / ×1 / ×1.5; hunger
-  drain ×0.5 / ×1 / ×1.6.
+  drain ×0.5 / ×1 / ×1.6; invader bomb fall speed ×0.75 / ×1 / ×1.3.
 - **Very many enemies (2D levels)**: every 2D level has a horde of goombas and koopas
   (~62% goombas / 38% koopas) — `(300 + (level-1)·25) × 10 × 1 000 000 000` =
   3 000 000 000 000 … 5 250 000 000 000 (3–5.25 trillion) enemies per level, on top of
@@ -115,14 +115,10 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   (500 pts), stomp them from above or burn them with fire; touching one hurts. Every killed
   alien drops food that pops out and falls to the ground (big 1.5× aliens drop two pieces),
   so shooting the swarm also feeds you (+hunger, like goomba food).
-- **Million-bullet alien barrage (2D levels)**: aliens no longer fire a single bomb — each
-  volley is **1 000 000 bullets** raining from the whole sky (`Invader.dropBomb` →
-  `spawnInvaderBulletStorm`). The volley is streamed as lightweight pooled sprites (no
-  physics bodies): 6 000 bullets per frame count toward the million (drains in ~2.8 s) and
-  up to 1 600 are visible at once, falling at 450–730 px/s across the camera width and
-  vanishing on the ground. Touching a bullet hurts/dies like a bomb; hiding inside a pipe
-  keeps you completely safe — wait out the storm and climb back out. Surviving the storm
-  is part of the fun (and of pipe hiding).
+- **Fast-firing aliens (2D levels)**: each alien shot is one bullet (a single falling
+  bomb), but aliens fire **10× faster** than before — every 300–500 ms instead of 3–5 s
+  (no cap on simultaneous bombs). Bombs still fall at 150 px/s (×0.75 EASY / ×1.3 HARD),
+  hurt on touch and vanish on terrain; hiding in a pipe keeps you safe from them.
 - Classic 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is the main
   game launched by the normal 1P/2P menu modes.
 - All sprites/blocks are generated at runtime — there are no image assets.

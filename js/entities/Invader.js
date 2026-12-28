@@ -90,7 +90,8 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
     }
 
     startBombing() {
-        const delay = Phaser.Math.Between(INVADER.BOMB_DELAY_MIN, INVADER.BOMB_DELAY_MAX);
+        // Single bullet per shot, but 10x faster than before: 300-500 ms between shots.
+        const delay = Math.max(80, Math.round(Phaser.Math.Between(INVADER.BOMB_DELAY_MIN, INVADER.BOMB_DELAY_MAX) / 10));
         this.bombTimer = this.scene.time.addEvent({
             delay: delay,
             callback: () => {
@@ -107,10 +108,8 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
     dropBomb() {
         if (!this.alive || !this.active) return;
         if (!this.scene) return;
-        // Aliens no longer fire a single bomb: each volley is 1,000,000 bullets.
-        if (this.scene.spawnInvaderBulletStorm) {
-            this.scene.spawnInvaderBulletStorm(this.x, this.y + 8);
-        } else if (this.scene.spawnInvaderBomb) {
+        // One bullet per shot (no bomb cap: the rapid fire is the point).
+        if (this.scene.spawnInvaderBomb) {
             this.scene.spawnInvaderBomb(this.x, this.y + 8);
         }
     }
