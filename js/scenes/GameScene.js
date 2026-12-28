@@ -625,11 +625,10 @@ class GameScene extends Phaser.Scene {
             }
         });
 
-        // VERY many ground enemies: 1,000,000,000x the previous horde — tens of
-        // quadrillions per level. That many cannot be stored, so they are generated
-        // procedurally around the camera and recycled as you go.
+        // VERY many ground enemies: 10x less than the 1e9x horde — trillions per level.
+        // They are generated procedurally around the camera and recycled as you go.
         const lv = Math.max(1, Math.min(10, this.level || 1));
-        this.hordeTotal = (300 + (lv - 1) * 25) * 100 * 1000000000; // 3e13 .. 5.25e13
+        this.hordeTotal = (300 + (lv - 1) * 25) * 10 * 1000000000; // 3e12 .. 5.25e12
         this.hordeSpawned = 0;
         this.hordeLive = [];
         this.maxHordeAlive = 700;

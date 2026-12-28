@@ -98,10 +98,10 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   too). HUD shows `DIFF`. Effects: enemy (goomba/koopa) speed ×0.65 / ×1 / ×1.5; hunger
   drain ×0.5 / ×1 / ×1.6.
 - **Very many enemies (2D levels)**: every 2D level has a horde of goombas and koopas
-  (~62% goombas / 38% koopas) one billion times larger than the earlier 100× horde —
-  `(300 + (level-1)·25) × 100 × 1 000 000 000` = 30 000 000 000 000 … 52 500 000 000 000
-  (30–52.5 trillion) enemies per level, on top of the hand-placed ones. That many cannot
-  be stored, so they are generated procedurally around the camera: positions cycle across
+  (~62% goombas / 38% koopas) — `(300 + (level-1)·25) × 10 × 1 000 000 000` =
+  3 000 000 000 000 … 5 250 000 000 000 (3–5.25 trillion) enemies per level, on top of
+  the hand-placed ones. That many cannot be stored, so they are generated procedurally
+  around the camera: positions cycle across
   the screen with a golden-ratio sequence, type/direction come from an index hash, standing
   surfaces are precomputed per column (ground, bricks, ?-blocks, pipe tops). Up to 700 live
   near the camera (≤70 spawned per frame, recycled when far behind, never spawned within
