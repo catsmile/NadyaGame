@@ -555,20 +555,73 @@ class GameScene extends Phaser.Scene {
             }
         });
 
-        // VERY many ground enemies: a dense, deterministic horde of goombas and
-        // koopas along every walkable surface of the level.
-        this.buildEnemyHorde(this.level).forEach(ed => {
-            if (ed.type === 'goomba') {
-                const goomba = new Goomba(this, ed.x, ed.y);
-                goomba.startDir = ed.dir;
-                this.goombas.add(goomba);
-            } else {
-                const koopa = new Koopa(this, ed.x, ed.y);
-                koopa.startDir = ed.dir;
-                koopa.setFlipX(ed.dir > 0);
-                this.koopas.add(koopa);
+        // VERY many ground enemies: a deterministic horde of goombas and koopas along
+        // every walkable surface of the level. The plan is huge (tens of thousands),
+        // so enemies are streamed in around the camera and recycled as you go.
+        this.hordePlan = this.buildEnemyHorde(this.level);
+        this.hordeCursor = 0;
+        this.hordeLive = [];
+        this.maxHordeAlive = 700;
+    }
+
+    spawnHordeEnemy(index) {
+        const p = this.hordePlan[index];
+        if (!p) return null;
+        let enemy;
+        if (p.type === 'goomba') {
+            enemy = new Goomba(this, p.x, p.y);
+            enemy.startDir = p.dir;
+            this.goombas.add(enemy);
+        } else {
+            enemy = new Koopa(this, p.x, p.y);
+            enemy.startDir = p.dir;
+            enemy.setFlipX(p.dir > 0);
+            this.koopas.add(enemy);
+        }
+        return enemy;
+    }
+
+    updateEnemyHorde() {
+        const plan = this.hordePlan;
+        if (!plan || !plan.length) return;
+        const cam = this.cameras.main;
+        const viewLeft = cam.worldView.x;
+        const viewRight = viewLeft + cam.worldView.width;
+        const maxAlive = this.maxHordeAlive;
+
+        // Forget dead/removed horde enemies.
+        if (this.hordeLive.length) {
+            this.hordeLive = this.hordeLive.filter(e => e.active && e.scene);
+        }
+        // Recycle horde enemies that are far outside the camera window.
+        const retireLeft = viewLeft - TILE * 7;
+        const retireRight = viewRight + TILE * 12;
+        for (let i = this.hordeLive.length - 1; i >= 0; i--) {
+            const e = this.hordeLive[i];
+            if (e.x < retireLeft || e.x > retireRight) {
+                e.destroy();
+                this.hordeLive.splice(i, 1);
             }
-        });
+        }
+
+        // Stream in the next planned enemies inside the camera window.
+        const spawnRight = viewRight + TILE * 4;
+        let cursor = this.hordeCursor || 0;
+        let spawned = 0;
+        while (cursor < plan.length) {
+            const p = plan[cursor];
+            if (p.x < retireLeft) { cursor++; continue; }
+            if (p.x > spawnRight) break;
+            if (this.hordeLive.length >= maxAlive) break;
+            if (spawned >= 70) break; // spread creation over frames
+            cursor++;
+            const enemy = this.spawnHordeEnemy(cursor - 1);
+            if (enemy) {
+                this.hordeLive.push(enemy);
+                spawned++;
+            }
+        }
+        this.hordeCursor = cursor;
     }
 
     buildEnemyHorde(level) {
@@ -583,7 +636,7 @@ class GameScene extends Phaser.Scene {
             return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
         const lv = Math.max(1, Math.min(10, level || 1));
-        const count = (300 + (lv - 1) * 25) * 10; // 3000 (1-1) .. 5250 (1-10)
+        const count = (300 + (lv - 1) * 25) * 100; // 30000 (1-1) .. 52500 (1-10)
         const solid = (r, c) => {
             if (r < 0 || r >= LEVEL_ROWS || c < 0 || c >= LEVEL_COLS) return false;
             const t = d[r][c];
@@ -1720,6 +1773,9 @@ class GameScene extends Phaser.Scene {
                 this.boss = null;
             }
         }
+
+        // Stream the huge enemy horde around the camera
+        this.updateEnemyHorde();
 
         // Update enemies
         this.goombas.getChildren().forEach(g => {
