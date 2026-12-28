@@ -650,48 +650,65 @@ class SpriteGenerator {
         g.destroy();
     }
 
-    // -- Invader (2 frames: legs open / legs closed, Space Invaders style) --
+    // -- Invader (2 frames: LEGO brick alien, feet wide / close) --
     generateInvader() {
         const g = this.scene.make.graphics({ add: false });
 
+        const outline = 0x0c3c0c;
+        const main = 0x39c439;     // classic LEGO green
+        const light = 0x8ff08f;
+        const dark = 0x1c7a1c;
+
         for (let f = 0; f < 2; f++) {
             g.clear();
-            const c = 0x00e800; // bright green
 
-            // Body core
-            g.fillStyle(c);
-            g.fillRect(5, 2, 6, 2);   // top
-            g.fillRect(3, 4, 10, 2);  // upper body
-            g.fillRect(2, 6, 12, 2);  // mid body
-            g.fillRect(1, 8, 14, 2);  // lower body
+            // LEGO studs on top (two round-ish studs)
+            g.fillStyle(light);
+            g.fillRect(3, 0, 2, 1);
+            g.fillRect(11, 0, 2, 1);
+            g.fillStyle(main);
+            g.fillRect(2, 1, 4, 2);
+            g.fillRect(10, 1, 4, 2);
 
-            // Eyes
+            // Brick body with dark outline, glossy top and shaded bottom
+            g.fillStyle(outline);
+            g.fillRect(0, 3, 16, 10);
+            g.fillStyle(main);
+            g.fillRect(1, 4, 14, 8);
+            g.fillStyle(light);
+            g.fillRect(1, 4, 14, 1);
+            g.fillRect(1, 5, 1, 6);
+            g.fillStyle(dark);
+            g.fillRect(1, 11, 14, 1);
+            g.fillRect(14, 5, 1, 6);
+
+            // Eyes (white with black pupils)
+            g.fillStyle(0xffffff);
+            g.fillRect(3, 6, 3, 3);
+            g.fillRect(10, 6, 3, 3);
             g.fillStyle(COLORS.BLACK);
-            g.fillRect(4, 6, 2, 2);
-            g.fillRect(10, 6, 2, 2);
+            g.fillRect(4, 7, 1, 2);
+            g.fillRect(11, 7, 1, 2);
 
-            // Antennae
-            g.fillStyle(c);
-            g.fillRect(3, 0, 2, 2);
-            g.fillRect(11, 0, 2, 2);
+            // Mouth grille
+            g.fillStyle(outline);
+            g.fillRect(5, 10, 6, 1);
 
-            // Legs (animate between frames)
+            // LEGO feet / legs (animate between frames)
             if (f === 0) {
-                // Legs spread out
-                g.fillRect(1, 10, 2, 2);
-                g.fillRect(4, 10, 2, 2);
-                g.fillRect(10, 10, 2, 2);
-                g.fillRect(13, 10, 2, 2);
-                g.fillRect(0, 12, 2, 2);
-                g.fillRect(14, 12, 2, 2);
+                g.fillStyle(main);
+                g.fillRect(1, 13, 4, 2);
+                g.fillRect(11, 13, 4, 2);
+                g.fillStyle(dark);
+                g.fillRect(1, 14, 4, 1);
+                g.fillRect(11, 14, 4, 1);
             } else {
-                // Legs tucked in
-                g.fillRect(2, 10, 2, 2);
-                g.fillRect(5, 10, 2, 2);
-                g.fillRect(9, 10, 2, 2);
-                g.fillRect(12, 10, 2, 2);
-                g.fillRect(3, 12, 2, 2);
-                g.fillRect(11, 12, 2, 2);
+                g.fillStyle(main);
+                g.fillRect(3, 13, 4, 2);
+                g.fillRect(9, 13, 4, 2);
+                g.fillStyle(dark);
+                g.fillRect(3, 14, 4, 1);
+                g.fillRect(9, 14, 4, 1);
             }
 
             g.generateTexture('invader_' + f, 16, 16);

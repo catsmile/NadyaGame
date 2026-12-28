@@ -71,6 +71,12 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   Player 2, who just opens it; host simulates and sends WebRTC snapshots, guest sends
   inputs; both must reach the door together.
 - Two playable characters (Nadya, Mark), 1P / local 2P / online co-op.
+- **LEGO invaders & ROBBO title**: all aliens (menu, 2D levels, FEZ worlds) are drawn as
+  green LEGO brick robots — two studs on top, glossy brick body, white eyes, animated
+  LEGO feet. On the start screen a swarm of 90 of them periodically flies in from the
+  screen edges, forms the word **ROBBO** at the bottom (5×7 pixel letters R-O-B-B-O, one
+  invader per pixel), marches in place for ~4 seconds, then scatters upwards; it repeats
+  about every 18 seconds.
 - **Pipe hiding (2D mode)**: stand anywhere on top of a pipe (even perched on its edge) and
   press down — `S` for P1, `↓` for P2, or the on-screen `DOWN` button — to hide inside. A
   `S / ↓ HIDE` prompt appears while you stand on a pipe. Hiding lasts `2s × pipe height`
