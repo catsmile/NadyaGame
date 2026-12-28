@@ -131,6 +131,13 @@ class GameScene extends Phaser.Scene {
         this.invaderBombs = this.physics.add.group({ allowGravity: false });
         this.playerBullets = this.physics.add.group({ allowGravity: false });
 
+        // Million-bullet alien barrage (lightweight pooled bullets, no physics bodies)
+        this.stormBullets = [];
+        this.stormPool = [];
+        this.stormRemaining = 0;
+        this.stormEmitted = 0;
+        this.stormMaxLive = 1600;
+
         // Create entities
         this.createCoins();
         this.createEnemies();
@@ -835,6 +842,82 @@ class GameScene extends Phaser.Scene {
             const x = col * TILE + TILE / 2;
             const y = BOSS.SPAWN_ROW * TILE + TILE / 2;
             this.boss = new Boss(this, x, y);
+        }
+    }
+
+    // --- Million-bullet alien barrage ----------------------------------------
+    // Every alien volley fires 1,000,000 bullets. They are streamed as lightweight
+    // pooled sprites (no physics bodies): up to stormMaxLive on screen at once.
+    spawnInvaderBulletStorm(x, y) {
+        this.stormRemaining = 1000000; // one million bullets per volley
+        this.stormSourceX = x;
+    }
+
+    updateBulletStorm(delta) {
+        if (!this.stormBullets) return;
+        const dt = Math.min(delta || 16.67, 50) / 1000;
+        const cam = this.cameras.main;
+        const viewLeft = cam.worldView.x;
+        const viewWidth = cam.worldView.width;
+
+        // "Shoot" the volley: 6000 bullets per frame are counted (the whole million
+        // drains in ~2.8 s), the visible ones fill the pool up to the live cap.
+        if (this.stormRemaining > 0) {
+            const emit = Math.min(this.stormRemaining, 6000);
+            this.stormRemaining -= emit;
+            this.stormEmitted += emit;
+            let spawnBudget = Math.min(emit, Math.max(0, this.stormMaxLive - this.stormBullets.length));
+            while (spawnBudget > 0) {
+                spawnBudget--;
+                const sx = viewLeft - 8 + Math.random() * (viewWidth + 16);
+                let img = this.stormPool.pop();
+                if (!img) {
+                    img = this.add.image(sx, -10, 'invader_bomb_0').setDepth(8);
+                }
+                img.setVisible(true).setPosition(sx, -10);
+                this.stormBullets.push({
+                    x: sx,
+                    y: -10,
+                    vy: 450 + Math.random() * 280,
+                    img
+                });
+            }
+        }
+
+        // Move, hit players, die on the ground / bottom.
+        const p1 = this.player1;
+        const p2 = this.playerCount >= 2 ? this.player2 : null;
+        const p1Vuln = !!(p1 && p1.alive && !p1.isUntouchable());
+        const p2Vuln = !!(p2 && p2.alive && !p2.isUntouchable());
+        const p1x = p1 ? p1.x : 0, p1y = p1 ? p1.y : 0;
+        const p2x = p2 ? p2.x : 0, p2y = p2 ? p2.y : 0;
+        const surfaces = this.hordeSurfaces;
+        const fallbackFloor = LEVEL_ROWS * TILE + 16;
+        for (let i = this.stormBullets.length - 1; i >= 0; i--) {
+            const b = this.stormBullets[i];
+            b.y += b.vy * dt;
+            const col = b.x < 0 ? 0 : (b.x >= LEVEL_COLS * TILE ? LEVEL_COLS - 1 : (b.x / TILE) | 0);
+            const surf = surfaces ? surfaces[col] : 12;
+            const floorY = surf > 0 ? surf * TILE + 4 : fallbackFloor;
+            let dead = b.y >= floorY;
+            if (!dead && p1Vuln && Math.abs(b.x - p1x) < 10 && Math.abs(b.y - p1y) < 13) {
+                dead = true;
+                p1.die();
+                this.checkGameOver();
+            }
+            if (!dead && p2Vuln && Math.abs(b.x - p2x) < 10 && Math.abs(b.y - p2y) < 13) {
+                dead = true;
+                p2.die();
+                this.checkGameOver();
+            }
+            if (dead) {
+                b.img.setVisible(false);
+                this.stormPool.push(b.img);
+                const last = this.stormBullets.pop();
+                if (i < this.stormBullets.length) this.stormBullets[i] = last;
+            } else {
+                b.img.setPosition(b.x, b.y);
+            }
         }
     }
 
@@ -1893,6 +1976,9 @@ class GameScene extends Phaser.Scene {
         this.invaders.getChildren().forEach(inv => {
             if (inv.update) inv.update();
         });
+
+        // Million-bullet alien barrage
+        this.updateBulletStorm(delta);
 
         // Update player bullets
         this.playerBullets.getChildren().forEach(b => {

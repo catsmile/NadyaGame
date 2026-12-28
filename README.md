@@ -96,8 +96,7 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
 - **Difficulty (2D levels)**: the menu's top-right badge shows `◀ EASY / NORMAL / HARD ▶`
   (press `←`/`→` or tap it; the choice is remembered and can be changed for a saved game
   too). HUD shows `DIFF`. Effects: enemy (goomba/koopa) speed ×0.65 / ×1 / ×1.5; hunger
-  drain ×0.5 / ×1 / ×1.6; invader bombs at once 1–3 / 3–5 / 5–7 and bomb fall speed
-  ×0.75 / ×1 / ×1.3.
+  drain ×0.5 / ×1 / ×1.6.
 - **Very many enemies (2D levels)**: every 2D level has a horde of goombas and koopas
   (~62% goombas / 38% koopas) one billion times larger than the earlier 100× horde —
   `(300 + (level-1)·25) × 100 × 1 000 000 000` = 30 000 000 000 000 … 52 500 000 000 000
@@ -112,11 +111,18 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
 - **Alien invasion (2D levels)**: every one of the 10 2D levels is swarmed by
   23–44 invaders — hand-placed ones plus a deterministic flock of 19–33 hovering,
   bobbing, patrolling aliens across the sky (1–4 on screen at once, 16% are 1.5× big and
-  tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap; active invaders
-  drop bombs, capped at 3–5 bombs in the air at once (more on later levels). Shoot them
+  tinted). Off-screen aliens park (no AI/timers) so the swarm stays cheap. Shoot them
   (500 pts), stomp them from above or burn them with fire; touching one hurts. Every killed
   alien drops food that pops out and falls to the ground (big 1.5× aliens drop two pieces),
   so shooting the swarm also feeds you (+hunger, like goomba food).
+- **Million-bullet alien barrage (2D levels)**: aliens no longer fire a single bomb — each
+  volley is **1 000 000 bullets** raining from the whole sky (`Invader.dropBomb` →
+  `spawnInvaderBulletStorm`). The volley is streamed as lightweight pooled sprites (no
+  physics bodies): 6 000 bullets per frame count toward the million (drains in ~2.8 s) and
+  up to 1 600 are visible at once, falling at 450–730 px/s across the camera width and
+  vanishing on the ground. Touching a bullet hurts/dies like a bomb; hiding inside a pipe
+  keeps you completely safe — wait out the storm and climb back out. Surviving the storm
+  is part of the fun (and of pipe hiding).
 - Classic 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is the main
   game launched by the normal 1P/2P menu modes.
 - All sprites/blocks are generated at runtime — there are no image assets.

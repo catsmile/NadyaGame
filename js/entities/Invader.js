@@ -106,11 +106,13 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
 
     dropBomb() {
         if (!this.alive || !this.active) return;
-        if (!this.scene || !this.scene.spawnInvaderBomb) return;
-        // Huge swarms would otherwise turn the sky into a solid wall of bombs.
-        const maxBombs = this.scene.maxInvaderBombs ? this.scene.maxInvaderBombs() : 4;
-        if (this.scene.invaderBombs && this.scene.invaderBombs.getLength() >= maxBombs) return;
-        this.scene.spawnInvaderBomb(this.x, this.y + 8);
+        if (!this.scene) return;
+        // Aliens no longer fire a single bomb: each volley is 1,000,000 bullets.
+        if (this.scene.spawnInvaderBulletStorm) {
+            this.scene.spawnInvaderBulletStorm(this.x, this.y + 8);
+        } else if (this.scene.spawnInvaderBomb) {
+            this.scene.spawnInvaderBomb(this.x, this.y + 8);
+        }
     }
 
     die() {
