@@ -82,12 +82,12 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
 - **No timer (2D levels)**: the level timer is gone from the HUD and never runs out — only
   hunger, enemies or falling can kill you (no time-up game over).
 - **Very many enemies (2D levels)**: every 2D level is packed with a deterministic horde
-  of 318–477 goombas and koopas (~62% goombas / 38% koopas) standing along every walkable
-  surface — ground, bricks and pipe tops — on top of the hand-placed ones. The spawn area
-  (first 18 columns) is kept clear. Enemies far outside the camera are parked (physics and
-  animation off, no AI) and wake up when you approach, so ~300–480 enemies still run at
-  ~58–60 FPS; stomping/breaking/falling works as before (koopas turn into shells, goombas
-  drop food).
+  of 2 941–4 499 goombas and koopas (~62% goombas / 38% koopas) — ten times the earlier
+  horde — standing along every walkable surface (ground, bricks and pipe tops) on top of
+  the hand-placed ones. The spawn area (first 18 columns) is kept clear. Enemies far
+  outside the camera are parked (body, animation and visibility off, no AI) and wake up
+  when you approach, so thousands of enemies still run at ~54–60 FPS; stomping/burning
+  works as before (koopas turn into shells, goombas drop food).
 - **Alien invasion (2D levels)**: every one of the 10 2D levels is swarmed by
   23–44 invaders — hand-placed ones plus a deterministic flock of 19–33 hovering,
   bobbing, patrolling aliens across the sky (1–4 on screen at once, 16% are 1.5× big and

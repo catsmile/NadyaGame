@@ -28,12 +28,13 @@ class Goomba extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
-        // Park enemies far outside the camera (no physics/anim work for the horde).
+        // Park enemies far outside the camera (no physics/anim/render work for the horde).
         if (this.x < viewLeft - TILE * 5 || this.x > viewRight + TILE * 5) {
             if (this.body.enable) {
                 this.body.enable = false;
                 this.setVelocity(0, 0);
                 this.anims.pause();
+                this.setVisible(false);
             }
             this.activated = false;
             return;
@@ -44,6 +45,7 @@ class Goomba extends Phaser.Physics.Arcade.Sprite {
             this.body.enable = true;
             this.body.reset(this.x, this.y);
             this.anims.resume();
+            this.setVisible(true);
         }
 
         // Activate when entering camera view

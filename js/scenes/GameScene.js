@@ -583,7 +583,7 @@ class GameScene extends Phaser.Scene {
             return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
         const lv = Math.max(1, Math.min(10, level || 1));
-        const count = 300 + (lv - 1) * 25; // 300 (1-1) .. 525 (1-10)
+        const count = (300 + (lv - 1) * 25) * 10; // 3000 (1-1) .. 5250 (1-10)
         const solid = (r, c) => {
             if (r < 0 || r >= LEVEL_ROWS || c < 0 || c >= LEVEL_COLS) return false;
             const t = d[r][c];
