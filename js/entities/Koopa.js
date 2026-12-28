@@ -48,18 +48,19 @@ class Koopa extends Phaser.Physics.Arcade.Sprite {
         }
 
         // Activate when entering camera view
+        const speed = ENEMY.KOOPA_SPEED * (this.scene && this.scene.difficultySpeed ? this.scene.difficultySpeed() : 1);
         if (!this.activated) {
             this.activated = true;
-            this.setVelocityX(this.startDir * ENEMY.KOOPA_SPEED);
+            this.setVelocityX(this.startDir * speed);
             return;
         }
 
         // Reverse direction on wall hit
         if (this.body.blocked.left) {
-            this.setVelocityX(ENEMY.KOOPA_SPEED);
+            this.setVelocityX(speed);
             this.setFlipX(true);
         } else if (this.body.blocked.right) {
-            this.setVelocityX(-ENEMY.KOOPA_SPEED);
+            this.setVelocityX(-speed);
             this.setFlipX(false);
         }
     }

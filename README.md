@@ -87,6 +87,17 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   standing on top of it or hiding inside, so every pipe is safe to hide in.
 - **No timer (2D levels)**: the level timer is gone from the HUD and never runs out — only
   hunger, enemies or falling can kill you (no time-up game over).
+- **Saved progress (2D levels)**: progress auto-saves to `localStorage` at every level start
+  and every checkpoint (level, mode 1P/2P, hunger on/off, difficulty, score, coins,
+  checkpoint column). When a save exists the menu shows a blinking green
+  `CONTINUE 1-N  [C]` button (tap it or press `C`): the game resumes on that level at the
+  saved checkpoint with the saved score/coins/mode/difficulty and all earlier checkpoints
+  already lit. Clearing level 1-10 wipes the save. Saves are per browser/profile.
+- **Difficulty (2D levels)**: the menu's top-right badge shows `◀ EASY / NORMAL / HARD ▶`
+  (press `←`/`→` or tap it; the choice is remembered and can be changed for a saved game
+  too). HUD shows `DIFF`. Effects: enemy (goomba/koopa) speed ×0.65 / ×1 / ×1.5; hunger
+  drain ×0.5 / ×1 / ×1.6; invader bombs at once 1–3 / 3–5 / 5–7 and bomb fall speed
+  ×0.75 / ×1 / ×1.3.
 - **Very many enemies (2D levels)**: every 2D level is packed with a deterministic horde
   of 29 217–44 657 goombas and koopas (~62% goombas / 38% koopas) — a hundred times the
   old horde — along every walkable surface (ground, bricks and pipe tops), on top of the

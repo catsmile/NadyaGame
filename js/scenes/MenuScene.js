@@ -258,6 +258,45 @@ class MenuScene extends Phaser.Scene {
             }).setOrigin(0.5).setDepth(10);
         }
 
+        // Difficulty selector (top-right corner): Left/Right arrows, or tap to cycle.
+        this.difficulty = Storage.difficulty();
+        this.add.text(GAME_WIDTH - 96, 14, 'DIFFICULTY', {
+            fontSize: '8px', fontFamily: FONT, padding: FONT_PAD, color: '#fcfcfc'
+        }).setOrigin(0.5, 0).setDepth(10);
+        this.diffText = this.add.text(GAME_WIDTH - 96, 34, '', {
+            fontSize: '10px', fontFamily: FONT, padding: FONT_PAD, color: '#f8b800'
+        }).setOrigin(0.5, 0).setDepth(10);
+        this.updateDifficultyLabel();
+        const diffZone = this.add.zone(GAME_WIDTH - 96, 30, 190, 46)
+            .setOrigin(0.5)
+            .setDepth(11)
+            .setInteractive({ useHandCursor: true });
+        diffZone.on('pointerdown', () => this.cycleDifficulty(1));
+
+        // Continue button (shown when a saved game exists).
+        this.continueText = null;
+        this.continueZone = null;
+        const save = Storage.getSave();
+        if (save) {
+            this.continueText = this.add.text(cx, cy + 152, 'CONTINUE 1-' + save.level + '  [C]', {
+                fontSize: '10px', fontFamily: FONT, padding: FONT_PAD, color: '#50d848'
+            }).setOrigin(0.5).setDepth(10);
+            this.continueText.setInteractive({ useHandCursor: true })
+                .on('pointerdown', () => this.continueGame());
+            this.continueZone = this.add.zone(cx, cy + 152, 360, 28)
+                .setOrigin(0.5)
+                .setDepth(11)
+                .setInteractive({ useHandCursor: true })
+                .on('pointerdown', () => this.continueGame());
+            this.tweens.add({
+                targets: this.continueText,
+                alpha: 0.5,
+                duration: 600,
+                yoyo: true,
+                repeat: -1
+            });
+        }
+
         // Start prompt
         const touchDevice = TouchControls.isTouchDevice();
         const startText = this.add.text(cx, cy + 180, touchDevice ? 'TAP A MODE TO START' : 'PRESS ENTER OR SPACE', {
@@ -280,6 +319,9 @@ class MenuScene extends Phaser.Scene {
         this.input.keyboard.on('keydown-DOWN', () => this.changeSelection(1));
         this.input.keyboard.on('keydown-W', () => this.changeSelection(-1));
         this.input.keyboard.on('keydown-S', () => this.changeSelection(1));
+        this.input.keyboard.on('keydown-LEFT', () => this.cycleDifficulty(-1));
+        this.input.keyboard.on('keydown-RIGHT', () => this.cycleDifficulty(1));
+        this.input.keyboard.on('keydown-C', () => this.continueGame());
 
         this.input.keyboard.on('keydown-ENTER', () => this.startGame());
         this.input.keyboard.on('keydown-SPACE', () => this.startGame());
@@ -874,6 +916,41 @@ class MenuScene extends Phaser.Scene {
                 star.setAlpha(0);
             });
         }
+    }
+
+    updateDifficultyLabel() {
+        if (!this.diffText) return;
+        const colors = { easy: '#50d848', normal: '#f8b800', hard: '#f83800' };
+        this.diffText.setText('\u25C0 ' + this.difficulty.toUpperCase() + ' \u25B6');
+        this.diffText.setColor(colors[this.difficulty] || '#f8b800');
+    }
+
+    cycleDifficulty(dir) {
+        const order = ['easy', 'normal', 'hard'];
+        const idx = Math.max(0, order.indexOf(this.difficulty));
+        this.difficulty = order[(idx + dir + order.length) % order.length];
+        Storage.setDifficulty(this.difficulty);
+        // The saved game follows the chosen difficulty too.
+        const save = Storage.getSave();
+        if (save) {
+            save.difficulty = this.difficulty;
+            Storage.setSave(save);
+        }
+        this.updateDifficultyLabel();
+    }
+
+    continueGame() {
+        const save = Storage.getSave();
+        if (!save) return;
+        this.scene.start('GameScene', {
+            playerCount: save.playerCount,
+            noHunger: save.noHunger,
+            difficulty: save.difficulty,
+            level: save.level,
+            score: save.score,
+            coins: save.coins,
+            checkpointCol: save.checkpointCol
+        });
     }
 
     startGame() {

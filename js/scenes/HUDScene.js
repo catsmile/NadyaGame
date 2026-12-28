@@ -32,7 +32,12 @@ class HUDScene extends Phaser.Scene {
         this.add.text(460, 16, 'WORLD', style);
         this.add.text(460, 38, '1-' + this.gameScene.level, smallStyle);
 
-        // No timer in 2D mode (it is infinite).
+        // Difficulty badge (no timer in 2D mode: it is infinite)
+        const diff = (this.gameScene.difficulty || 'normal').toUpperCase();
+        this.add.text(630, 16, 'DIFF', style);
+        this.add.text(630, 38, diff, smallStyle).setColor(
+            diff === 'EASY' ? '#50d848' : (diff === 'HARD' ? '#f83800' : '#f8b800')
+        );
 
         // Hunger bars (hidden in no-hunger mode)
         this.showHunger = !this.gameScene.noHunger;

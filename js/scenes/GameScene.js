@@ -10,6 +10,47 @@ class GameScene extends Phaser.Scene {
         this.startScore = (data && data.score) || 0;
         this.startCoins = (data && data.coins) || 0;
         this.flipWorld = !!(data && data.flipWorld);
+        const diff = data && data.difficulty;
+        this.difficulty = (diff === 'easy' || diff === 'hard' || diff === 'normal')
+            ? diff
+            : Storage.difficulty();
+        this.startCheckpointCol = (data && data.checkpointCol !== undefined && data.checkpointCol !== null)
+            ? data.checkpointCol
+            : null;
+    }
+
+    // --- Difficulty tuning ---------------------------------------------------
+    difficultySpeed() {
+        if (this.difficulty === 'easy') return 0.65;
+        if (this.difficulty === 'hard') return 1.5;
+        return 1;
+    }
+
+    difficultyHunger() {
+        if (this.difficulty === 'easy') return 0.5;
+        if (this.difficulty === 'hard') return 1.6;
+        return 1;
+    }
+
+    difficultyBombSpeed() {
+        if (this.difficulty === 'easy') return 0.75;
+        if (this.difficulty === 'hard') return 1.3;
+        return 1;
+    }
+
+    // --- Progress save (auto-save at level start and at every checkpoint) ----
+    saveProgress(checkpointCol) {
+        if (!Storage || !Storage.setSave) return;
+        if (this.level > TOTAL_LEVELS) return;
+        Storage.setSave({
+            level: this.level,
+            playerCount: this.playerCount,
+            noHunger: !!this.noHunger,
+            difficulty: this.difficulty,
+            score: this.score || 0,
+            coins: this.coinCount || 0,
+            checkpointCol: (checkpointCol === undefined || checkpointCol === null) ? null : checkpointCol
+        });
     }
 
     create() {
@@ -34,10 +75,24 @@ class GameScene extends Phaser.Scene {
         // Geometry Dash-style checkpoints (green diamonds)
         this.createCheckpoints();
 
+        // Continue from a saved checkpoint (if this level was continued from the menu).
+        let continuedCp = null;
+        if (this.startCheckpointCol !== null) {
+            continuedCp = this.checkpoints.find(cp => cp.col === this.startCheckpointCol) || null;
+            if (continuedCp) {
+                for (const cp of this.checkpoints) {
+                    if (cp.col <= continuedCp.col) this.activateCheckpoint(cp, true);
+                }
+                this.activeCheckpoint = continuedCp;
+            }
+        }
+        const p1SpawnX = continuedCp ? continuedCp.x : 3 * TILE;
+        const p2SpawnX = continuedCp ? continuedCp.x + 16 : 4 * TILE;
+
         // Create players
-        this.player1 = new Player(this, 3 * TILE, 10 * TILE, 'nadya');
+        this.player1 = new Player(this, p1SpawnX, 10 * TILE, 'nadya');
         if (this.playerCount >= 2) {
-            this.player2 = new Player(this, 4 * TILE, 10 * TILE, 'mark');
+            this.player2 = new Player(this, p2SpawnX, 10 * TILE, 'mark');
         } else {
             // Dummy invisible player 2 for single-player mode
             this.player2 = new Player(this, 3 * TILE, 10 * TILE, 'mark');
@@ -99,6 +154,9 @@ class GameScene extends Phaser.Scene {
 
         // World bounds for falling
         this.physics.world.setBounds(0, 0, mapWidth, LEVEL_ROWS * TILE + 48);
+
+        // Auto-save progress (level start / continued checkpoint).
+        this.saveProgress(continuedCp ? continuedCp.col : null);
     }
 
     // --- Hidden "ROTATE WORLD" easter egg --------------------------------
@@ -404,7 +462,7 @@ class GameScene extends Phaser.Scene {
         }
     }
 
-    activateCheckpoint(cp) {
+    activateCheckpoint(cp, silent = false) {
         cp.active = true;
         this.activeCheckpoint = cp;
 
@@ -422,32 +480,37 @@ class GameScene extends Phaser.Scene {
             ease: 'Sine.easeInOut'
         });
 
-        // Flash burst
-        this.tweens.add({
-            targets: cp.diamond,
-            alpha: { from: 1, to: 0.55 },
-            duration: 120,
-            yoyo: true,
-            repeat: 2,
-            onComplete: () => cp.diamond.setAlpha(1)
-        });
+        if (!silent) {
+            // Flash burst
+            this.tweens.add({
+                targets: cp.diamond,
+                alpha: { from: 1, to: 0.55 },
+                duration: 120,
+                yoyo: true,
+                repeat: 2,
+                onComplete: () => cp.diamond.setAlpha(1)
+            });
 
-        const popup = this.add.text(cp.x, cp.diamond.y - 16, 'CHECKPOINT!', {
-            fontSize: '7px',
-            fontFamily: FONT,
-            padding: FONT_PAD,
-            color: '#50ff50',
-            stroke: '#003300',
-            strokeThickness: 2
-        }).setOrigin(0.5).setDepth(30);
+            const popup = this.add.text(cp.x, cp.diamond.y - 16, 'CHECKPOINT!', {
+                fontSize: '7px',
+                fontFamily: FONT,
+                padding: FONT_PAD,
+                color: '#50ff50',
+                stroke: '#003300',
+                strokeThickness: 2
+            }).setOrigin(0.5).setDepth(30);
 
-        this.tweens.add({
-            targets: popup,
-            y: popup.y - 18,
-            alpha: 0,
-            duration: 900,
-            onComplete: () => popup.destroy()
-        });
+            this.tweens.add({
+                targets: popup,
+                y: popup.y - 18,
+                alpha: 0,
+                duration: 900,
+                onComplete: () => popup.destroy()
+            });
+
+            // Auto-save at this checkpoint.
+            this.saveProgress(cp.col);
+        }
     }
 
     scheduleCheckpointRespawn() {
@@ -736,7 +799,10 @@ class GameScene extends Phaser.Scene {
     }
 
     maxInvaderBombs() {
-        return 3 + Math.floor((this.level || 1) / 4); // 3..5 bombs at once
+        const base = 3 + Math.floor((this.level || 1) / 4); // 3..5 bombs at once
+        if (this.difficulty === 'easy') return Math.max(1, base - 2);
+        if (this.difficulty === 'hard') return base + 2;
+        return base;
     }
 
     findBossSpawnCol() {
@@ -774,7 +840,7 @@ class GameScene extends Phaser.Scene {
         this.invaderBombs.add(bomb);
         // Set velocity AFTER adding to group (group.add resets body)
         bomb.body.setAllowGravity(false);
-        bomb.setVelocityY(INVADER.BOMB_SPEED);
+        bomb.setVelocityY(INVADER.BOMB_SPEED * this.difficultyBombSpeed());
     }
 
     spawnPlayerBullet(player) {
@@ -1476,18 +1542,21 @@ class GameScene extends Phaser.Scene {
                     this.scene.start('GameScene', {
                         playerCount: this.playerCount,
                         noHunger: this.noHunger,
+                        difficulty: this.difficulty,
                         level: this.level + 1,
                         score: this.score,
                         coins: this.coinCount,
                         flipWorld: this.flipWorld
                     });
                 } else {
+                    Storage.clearSave();
                     this.scene.start('GameOverScene', {
                         win: true,
                         score: this.score,
                         coins: this.coinCount,
                         playerCount: this.playerCount,
                         noHunger: this.noHunger,
+                        difficulty: this.difficulty,
                         level: this.level,
                         flipWorld: this.flipWorld
                     });
@@ -1735,11 +1804,12 @@ class GameScene extends Phaser.Scene {
             this.player2.handleInput(p2Input);
         }
 
-        // Hunger (paused while hidden inside a pipe)
+        // Hunger (paused while hidden inside a pipe; drained at the difficulty rate)
         if (!this.noHunger) {
-            if (!this.player1.hiddenInPipe) this.player1.updateHunger(delta);
+            const hungerDelta = delta * this.difficultyHunger();
+            if (!this.player1.hiddenInPipe) this.player1.updateHunger(hungerDelta);
             if (this.playerCount >= 2 && !this.player2.hiddenInPipe) {
-                this.player2.updateHunger(delta);
+                this.player2.updateHunger(hungerDelta);
             }
         }
 
