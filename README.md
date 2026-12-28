@@ -121,9 +121,10 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   out a guaranteed red fire mushroom instead of a coin (it bounces out, +1000 pts, grants
   fire on pickup). The random blue low-gravity mushroom from `?` blocks is gone.
 - **Fast-firing aliens (2D levels)**: each alien shot is one bullet (a single falling
-  bomb), but aliens fire **10× faster** than before — every 300–500 ms instead of 3–5 s
-  (no cap on simultaneous bombs). Bombs still fall at 150 px/s (×0.75 EASY / ×1.3 HARD),
-  hurt on touch and vanish on terrain; hiding in a pipe keeps you safe from them.
+  bomb); aliens fire every 900–1500 ms (3× slower than the earlier 300–500 ms burst, but
+  still ~3× faster than the original 3–5 s cooldown; no cap on simultaneous bombs). Bombs
+  fall at 150 px/s (×0.75 EASY / ×1.3 HARD), hurt on touch and vanish on terrain; hiding in
+  a pipe keeps you safe from them.
 - Classic 2D platformer (`GameScene`, levels 1-10, checkpoints, hunger, boss) is the main
   game launched by the normal 1P/2P menu modes.
 - All sprites/blocks are generated at runtime — there are no image assets.

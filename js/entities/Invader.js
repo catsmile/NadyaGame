@@ -90,8 +90,8 @@ class Invader extends Phaser.Physics.Arcade.Sprite {
     }
 
     startBombing() {
-        // Single bullet per shot, but 10x faster than before: 300-500 ms between shots.
-        const delay = Math.max(80, Math.round(Phaser.Math.Between(INVADER.BOMB_DELAY_MIN, INVADER.BOMB_DELAY_MAX) / 10));
+        // Single bullet per shot; 3x slower than the 10x-fast mode: 900-1500 ms between shots.
+        const delay = Math.max(80, Math.round(Phaser.Math.Between(INVADER.BOMB_DELAY_MIN, INVADER.BOMB_DELAY_MAX) * 3 / 10));
         this.bombTimer = this.scene.time.addEvent({
             delay: delay,
             callback: () => {
