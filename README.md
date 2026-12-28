@@ -98,14 +98,17 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   too). HUD shows `DIFF`. Effects: enemy (goomba/koopa) speed ×0.65 / ×1 / ×1.5; hunger
   drain ×0.5 / ×1 / ×1.6; invader bombs at once 1–3 / 3–5 / 5–7 and bomb fall speed
   ×0.75 / ×1 / ×1.3.
-- **Very many enemies (2D levels)**: every 2D level is packed with a deterministic horde
-  of 29 217–44 657 goombas and koopas (~62% goombas / 38% koopas) — a hundred times the
-  old horde — along every walkable surface (ground, bricks and pipe tops), on top of the
-  hand-placed ones. The spawn area (first 18 columns) is kept clear. Because the horde
-  plan is huge, enemies are streamed around the camera: up to 700 live near the camera
-  (created ~70 per frame inside the camera window, recycled when far behind), so the
-  screen is a solid wall of enemies while staying at ~50–60 FPS; stomping/burning works as
-  before (koopas turn into shells, goombas drop food).
+- **Very many enemies (2D levels)**: every 2D level has a horde of goombas and koopas
+  (~62% goombas / 38% koopas) one billion times larger than the earlier 100× horde —
+  `(300 + (level-1)·25) × 100 × 1 000 000 000` = 30 000 000 000 000 … 52 500 000 000 000
+  (30–52.5 trillion) enemies per level, on top of the hand-placed ones. That many cannot
+  be stored, so they are generated procedurally around the camera: positions cycle across
+  the screen with a golden-ratio sequence, type/direction come from an index hash, standing
+  surfaces are precomputed per column (ground, bricks, ?-blocks, pipe tops). Up to 700 live
+  near the camera (≤70 spawned per frame, recycled when far behind, never spawned within
+  28 px of a player), and the first 18 columns stay clear for spawning — the screen is a
+  solid wall of enemies while staying at ~50–60 FPS; stomping/burning works as before
+  (koopas turn into shells, goombas drop food).
 - **Alien invasion (2D levels)**: every one of the 10 2D levels is swarmed by
   23–44 invaders — hand-placed ones plus a deterministic flock of 19–33 hovering,
   bobbing, patrolling aliens across the sky (1–4 on screen at once, 16% are 1.5× big and

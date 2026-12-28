@@ -618,17 +618,53 @@ class GameScene extends Phaser.Scene {
             }
         });
 
-        // VERY many ground enemies: a deterministic horde of goombas and koopas along
-        // every walkable surface of the level. The plan is huge (tens of thousands),
-        // so enemies are streamed in around the camera and recycled as you go.
-        this.hordePlan = this.buildEnemyHorde(this.level);
-        this.hordeCursor = 0;
+        // VERY many ground enemies: 1,000,000,000x the previous horde — tens of
+        // quadrillions per level. That many cannot be stored, so they are generated
+        // procedurally around the camera and recycled as you go.
+        const lv = Math.max(1, Math.min(10, this.level || 1));
+        this.hordeTotal = (300 + (lv - 1) * 25) * 100 * 1000000000; // 3e13 .. 5.25e13
+        this.hordeSpawned = 0;
         this.hordeLive = [];
         this.maxHordeAlive = 700;
+        this.hordeSurfaces = this.buildHordeSurfaces(lv);
     }
 
-    spawnHordeEnemy(index) {
-        const p = this.hordePlan[index];
+    // Standing surface row per column (first solid tile with headroom), or -1 for pits.
+    buildHordeSurfaces(level) {
+        const d = LevelData.getLevel(level || 1);
+        const surfaces = new Array(LEVEL_COLS).fill(-1);
+        const solid = (r, c) => {
+            if (r < 0 || r >= LEVEL_ROWS || c < 0 || c >= LEVEL_COLS) return false;
+            const t = d[r][c];
+            return t === TILES.GROUND || t === TILES.GROUND_TOP || t === TILES.BRICK ||
+                t === TILES.QUESTION || t === TILES.QUESTION_USED || t === TILES.PIPE_TL ||
+                t === TILES.PIPE_TR || t === TILES.PIPE_BL || t === TILES.PIPE_BR;
+        };
+        for (let c = 0; c < LEVEL_COLS; c++) {
+            for (let r = 2; r <= 12; r++) {
+                if (solid(r, c) && !solid(r - 1, c) && !solid(r - 2, c)) {
+                    surfaces[c] = r;
+                    break;
+                }
+            }
+        }
+        return surfaces;
+    }
+
+    // Cheap deterministic 32-bit hash of a (possibly huge) spawn index.
+    hordeHash(i) {
+        const lo = (i % 4294967296) >>> 0;
+        const hi = Math.floor(i / 4294967296) >>> 0;
+        let h = (lo ^ Math.imul(hi, 0x9e3779b1)) >>> 0;
+        h ^= h >>> 16;
+        h = Math.imul(h, 0x85ebca6b) >>> 0;
+        h ^= h >>> 13;
+        h = Math.imul(h, 0xc2b2ae35) >>> 0;
+        h ^= h >>> 16;
+        return h >>> 0;
+    }
+
+    spawnHordeEnemy(p) {
         if (!p) return null;
         let enemy;
         if (p.type === 'goomba') {
@@ -645,8 +681,7 @@ class GameScene extends Phaser.Scene {
     }
 
     updateEnemyHorde() {
-        const plan = this.hordePlan;
-        if (!plan || !plan.length) return;
+        if (!this.hordeTotal || !this.hordeSurfaces) return;
         const cam = this.cameras.main;
         const viewLeft = cam.worldView.x;
         const viewRight = viewLeft + cam.worldView.width;
@@ -667,68 +702,39 @@ class GameScene extends Phaser.Scene {
             }
         }
 
-        // Stream in the next planned enemies inside the camera window.
-        const spawnRight = viewRight + TILE * 4;
-        let cursor = this.hordeCursor || 0;
-        let spawned = 0;
-        while (cursor < plan.length) {
-            const p = plan[cursor];
-            if (p.x < retireLeft) { cursor++; continue; }
-            if (p.x > spawnRight) break;
-            if (this.hordeLive.length >= maxAlive) break;
-            if (spawned >= 70) break; // spread creation over frames
-            cursor++;
-            const enemy = this.spawnHordeEnemy(cursor - 1);
+        // Fill the camera window: positions cycle across the screen with a
+        // golden-ratio sequence, so the horde is a uniform solid wall of enemies.
+        const minX = 18 * TILE + TILE / 2; // keep the spawn area safe
+        const spanLeft = Math.max(viewLeft - TILE * 2, minX);
+        const spanRight = viewRight + TILE * 4;
+        const spanWidth = Math.max(1, spanRight - spanLeft);
+        const phantom = 0.6180339887498949;
+        let spawnedThisFrame = 0;
+        let attempts = 0;
+        while (this.hordeLive.length < maxAlive &&
+               this.hordeSpawned < this.hordeTotal &&
+               spawnedThisFrame < 70 &&
+               attempts < 140) {
+            attempts++;
+            const idx = this.hordeSpawned;
+            this.hordeSpawned = idx + 1;
+            const frac = (idx * phantom) % 1;
+            const x = spanLeft + frac * spanWidth;
+            // Don't materialise an enemy right on top of a player.
+            if (this.player1 && this.player1.alive && Math.abs(x - this.player1.x) < 28) continue;
+            if (this.playerCount >= 2 && this.player2 && this.player2.alive && Math.abs(x - this.player2.x) < 28) continue;
+            const col = Phaser.Math.Clamp(Math.floor(x / TILE), 0, LEVEL_COLS - 1);
+            const surfaceRow = this.hordeSurfaces[col];
+            if (surfaceRow < 0) continue; // pit column: retry with the next index
+            const h = this.hordeHash(idx);
+            const type = (h & 0xff) < 158 ? 'goomba' : 'koopa';
+            const dir = (h & 0x100) ? 1 : -1;
+            const enemy = this.spawnHordeEnemy({ x, y: surfaceRow * TILE - TILE / 2, type, dir });
             if (enemy) {
                 this.hordeLive.push(enemy);
-                spawned++;
+                spawnedThisFrame++;
             }
         }
-        this.hordeCursor = cursor;
-    }
-
-    buildEnemyHorde(level) {
-        const list = [];
-        const d = LevelData.getLevel(level || 1);
-        let seed = (0x9e3779b9 ^ ((level || 1) * 2246822519)) >>> 0;
-        const rnd = () => {
-            seed = (seed + 0x6d2b79f5) >>> 0;
-            let t = seed;
-            t = Math.imul(t ^ (t >>> 15), t | 1);
-            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-        const lv = Math.max(1, Math.min(10, level || 1));
-        const count = (300 + (lv - 1) * 25) * 100; // 30000 (1-1) .. 52500 (1-10)
-        const solid = (r, c) => {
-            if (r < 0 || r >= LEVEL_ROWS || c < 0 || c >= LEVEL_COLS) return false;
-            const t = d[r][c];
-            return t === TILES.GROUND || t === TILES.GROUND_TOP || t === TILES.BRICK ||
-                t === TILES.QUESTION || t === TILES.QUESTION_USED || t === TILES.PIPE_TL ||
-                t === TILES.PIPE_TR || t === TILES.PIPE_BL || t === TILES.PIPE_BR;
-        };
-        const colMin = 18, colMax = LEVEL_COLS - 6; // keep the spawn area safe
-        for (let i = 0; i < count; i++) {
-            const col = colMin + ((i + rnd()) / count) * (colMax - colMin);
-            const c = Math.floor(col);
-            // Find the top surface of the column (first solid tile with headroom).
-            let surfaceRow = -1;
-            for (let r = 2; r <= 12; r++) {
-                if (solid(r, c) && !solid(r - 1, c) && !solid(r - 2, c)) {
-                    surfaceRow = r;
-                    break;
-                }
-            }
-            if (surfaceRow < 0) continue; // pit / no surface
-            // Skip one-tile-wide overhangs that would immediately drop the enemy.
-            list.push({
-                x: Math.floor(col * TILE) + TILE / 2,
-                y: surfaceRow * TILE - TILE / 2,
-                type: rnd() < 0.62 ? 'goomba' : 'koopa',
-                dir: rnd() < 0.5 ? -1 : 1
-            });
-        }
-        return list;
     }
 
     createPiranhaPlants() {
