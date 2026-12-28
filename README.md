@@ -115,6 +115,11 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   (500 pts), stomp them from above or burn them with fire; touching one hurts. Every killed
   alien drops food that pops out and falls to the ground (big 1.5× aliens drop two pieces),
   so shooting the swarm also feeds you (+hunger, like goomba food).
+- **Fire mushrooms instead of coins (2D levels)**: every coin is replaced by a red fire
+  mushroom. Floating pickups are bobbing `mushroom_red` power-ups (touch = fire power for
+  10 s, +200 pts, HUD counter renamed `COINS` → `FIRE`); `?` blocks and hidden blocks pop
+  out a guaranteed red fire mushroom instead of a coin (it bounces out, +1000 pts, grants
+  fire on pickup). The random blue low-gravity mushroom from `?` blocks is gone.
 - **Fast-firing aliens (2D levels)**: each alien shot is one bullet (a single falling
   bomb), but aliens fire **10× faster** than before — every 300–500 ms instead of 3–5 s
   (no cap on simultaneous bombs). Bombs still fall at 150 px/s (×0.75 EASY / ×1.3 HARD),

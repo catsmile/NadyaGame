@@ -24,8 +24,8 @@ class HUDScene extends Phaser.Scene {
         this.add.text(20, 16, 'SCORE', style);
         this.scoreText = this.add.text(20, 38, '000000', smallStyle);
 
-        // Coins
-        this.add.text(250, 16, 'COINS', style);
+        // Fire mushrooms collected (coins were replaced by fire mushrooms)
+        this.add.text(250, 16, 'FIRE', style);
         this.coinText = this.add.text(250, 38, 'x00', smallStyle);
 
         // World

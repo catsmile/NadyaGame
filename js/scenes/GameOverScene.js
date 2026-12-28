@@ -52,7 +52,7 @@ class GameOverScene extends Phaser.Scene {
             color: '#fcfcfc'
         }).setOrigin(0.5);
 
-        this.add.text(cx, cy + 65, 'COINS ' + this.finalCoins, {
+        this.add.text(cx, cy + 65, 'FIRE ' + this.finalCoins, {
             fontSize: '14px',
             fontFamily: FONT, padding: FONT_PAD,
             color: '#f8b800'

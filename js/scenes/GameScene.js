@@ -892,10 +892,10 @@ class GameScene extends Phaser.Scene {
                 this.hitQuestionBlock(p, qblock);
             });
 
-            // Coin collection
+            // Fire mushroom collection (floating coins are fire mushrooms now)
             this.physics.add.overlap(player, this.coins, (p, coin) => {
                 if (p.hiddenInPipe) return;
-                this.collectCoin(coin);
+                this.collectCoin(coin, p);
             });
 
             // Goomba collision
@@ -1109,12 +1109,8 @@ class GameScene extends Phaser.Scene {
                 }
             });
 
-            // Random chance to spawn mushroom instead of coin
-            if (Math.random() < MUSHROOM_CHANCE) {
-                this.spawnMushroom(qblock.x, qblock.y - TILE);
-            } else {
-                this.spawnBlockCoin(qblock.x, qblock.y - TILE);
-            }
+            // Instead of coins, blocks pop out a fire mushroom.
+            this.spawnMushroom(qblock.x, qblock.y - TILE, 'fire');
         }
     }
 
@@ -1135,27 +1131,13 @@ class GameScene extends Phaser.Scene {
                 }
             });
 
-            this.spawnBlockCoin(block.x, block.y - TILE);
+            // Instead of a coin, the hidden block pops out a fire mushroom.
+            this.spawnMushroom(block.x, block.y - TILE, 'fire');
         }
     }
 
-    spawnBlockCoin(x, y) {
-        const coin = this.add.image(x, y, 'coin_0').setDepth(15);
-        this.tweens.add({
-            targets: coin,
-            y: y - 32,
-            alpha: 0,
-            duration: 400,
-            onComplete: () => {
-                coin.destroy();
-            }
-        });
-        this.addScore(SCORE.COIN);
-        this.coinCount++;
-    }
-
-    spawnMushroom(x, y) {
-        const isRed = Math.random() < 0.5;
+    spawnMushroom(x, y, forceType) {
+        const isRed = forceType ? forceType === 'fire' : Math.random() < 0.5;
         const key = isRed ? 'mushroom_red' : 'mushroom_blue';
         const mush = this.physics.add.image(x, y, key);
         mush.setDepth(5);
@@ -1345,11 +1327,13 @@ class GameScene extends Phaser.Scene {
         }
     }
 
-    collectCoin(coin) {
+    collectCoin(coin, player) {
         if (!coin.active) return;
         coin.collect();
         this.addScore(SCORE.COIN);
         this.coinCount++;
+        // Fire mushroom pickup: grants the fire power-up.
+        if (player && player.alive) player.applyFire();
     }
 
     playerEnemyCollision(player, goomba) {
