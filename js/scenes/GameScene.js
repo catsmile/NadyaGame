@@ -375,6 +375,9 @@ class GameScene extends Phaser.Scene {
             }
         }
 
+        // 3x as many lucky (? blocks) as the hand-placed ones.
+        this.addExtraLuckyBlocks(levelData);
+
         // Hide prompt labels (shown while standing on any pipe).
         this.pipeHints = [
             this.makePipeHint('S / ↓  HIDE'),
@@ -557,6 +560,74 @@ class GameScene extends Phaser.Scene {
         }
     }
 
+    // Place 2 extra ? blocks for every hand-placed one (so 3x as many lucky blocks).
+    addExtraLuckyBlocks(levelData) {
+        let baseCount = 0;
+        for (let r = 0; r < LEVEL_ROWS; r++) {
+            for (let c = 0; c < LEVEL_COLS; c++) {
+                if (levelData[r][c] === TILES.QUESTION) baseCount++;
+            }
+        }
+        const extra = baseCount * 2;
+        if (extra <= 0) return;
+
+        let seed = (0x51ed270b ^ ((this.level || 1) * 2654435761)) >>> 0;
+        const rnd = () => {
+            seed = (seed + 0x6d2b79f5) >>> 0;
+            let t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const coinPos = new Set((LevelData.getCoins(this.level) || []).map(cd => cd.col + ':' + cd.row));
+        const isSolid = (r, c) => {
+            if (r < 0 || r >= LEVEL_ROWS || c < 0 || c >= LEVEL_COLS) return false;
+            const t = levelData[r][c];
+            return t === TILES.GROUND || t === TILES.GROUND_TOP || t === TILES.BRICK ||
+                t === TILES.QUESTION || t === TILES.QUESTION_USED || t === TILES.PIPE_TL ||
+                t === TILES.PIPE_TR || t === TILES.PIPE_BL || t === TILES.PIPE_BR;
+        };
+        const candidates = [];
+        for (let c = 10; c < LEVEL_COLS - 14; c++) {
+            for (let r = 4; r <= 9; r++) {
+                if (levelData[r][c] !== TILES.EMPTY) continue;
+                if (levelData[r - 1][c] !== TILES.EMPTY || levelData[r + 1][c] !== TILES.EMPTY) continue;
+                if (coinPos.has(c + ':' + r)) continue;
+                if (levelData[r][c - 1] === TILES.QUESTION || levelData[r][c + 1] === TILES.QUESTION) continue;
+                // Need some floor below within reach (don't float blocks over pits).
+                let hasFloor = false;
+                for (let rr = r + 1; rr < Math.min(LEVEL_ROWS, r + 7); rr++) {
+                    if (isSolid(rr, c)) { hasFloor = true; break; }
+                }
+                if (!hasFloor) continue;
+                candidates.push({ r, c });
+            }
+        }
+        // Deterministic shuffle (seeded by level), then pick `extra` spots.
+        for (let i = candidates.length - 1; i > 0; i--) {
+            const j = Math.floor(rnd() * (i + 1));
+            const tmp = candidates[i];
+            candidates[i] = candidates[j];
+            candidates[j] = tmp;
+        }
+        const chosen = candidates.slice(0, Math.min(extra, candidates.length));
+        chosen.forEach(({ r, c }) => {
+            levelData[r][c] = TILES.QUESTION;
+            const x = c * TILE + TILE / 2;
+            const y = r * TILE + TILE / 2;
+            const qblock = this.questionLayer.create(x, y, 'question_0');
+            qblock.tileCol = c;
+            qblock.tileRow = r;
+            qblock.used = false;
+            this.tweens.add({
+                targets: qblock,
+                scaleX: { from: 1, to: 1 },
+                duration: 400,
+                repeat: -1
+            });
+        });
+    }
+
     placeHiddenBlocks(levelData) {
         // Rows 6-9 are good heights for hidden blocks (above ground, reachable by jump)
         const candidates = [];
@@ -571,9 +642,9 @@ class GameScene extends Phaser.Scene {
             }
         }
 
-        // Shuffle and pick a few
+        // Shuffle and pick a few (3x more than before: 18 hidden lucky blocks)
         Phaser.Utils.Array.Shuffle(candidates);
-        const count = Math.min(6, candidates.length);
+        const count = Math.min(18, candidates.length);
 
         for (let i = 0; i < count; i++) {
             const { r, c } = candidates[i];
@@ -1109,8 +1180,8 @@ class GameScene extends Phaser.Scene {
                 }
             });
 
-            // Instead of coins, blocks pop out a fire mushroom.
-            this.spawnMushroom(qblock.x, qblock.y - TILE, 'fire');
+            // Instead of coins, blocks pop out a mushroom: 50/50 fire (red) or low-grav (blue).
+            this.spawnMushroom(qblock.x, qblock.y - TILE);
         }
     }
 
@@ -1131,8 +1202,8 @@ class GameScene extends Phaser.Scene {
                 }
             });
 
-            // Instead of a coin, the hidden block pops out a fire mushroom.
-            this.spawnMushroom(block.x, block.y - TILE, 'fire');
+            // Instead of a coin, the hidden block pops out a mushroom (red fire or blue low-grav).
+            this.spawnMushroom(block.x, block.y - TILE);
         }
     }
 

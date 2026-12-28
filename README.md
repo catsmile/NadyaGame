@@ -115,11 +115,15 @@ works on non-Latin keyboard layouts. `Esc` returns to the menu.
   (500 pts), stomp them from above or burn them with fire; touching one hurts. Every killed
   alien drops food that pops out and falls to the ground (big 1.5× aliens drop two pieces),
   so shooting the swarm also feeds you (+hunger, like goomba food).
-- **Fire mushrooms instead of coins (2D levels)**: every coin is replaced by a red fire
+- **Mushrooms instead of coins (2D levels)**: every coin is replaced by a red fire
   mushroom. Floating pickups are bobbing `mushroom_red` power-ups (touch = fire power for
-  10 s, +200 pts, HUD counter renamed `COINS` → `FIRE`); `?` blocks and hidden blocks pop
-  out a guaranteed red fire mushroom instead of a coin (it bounces out, +1000 pts, grants
-  fire on pickup). The random blue low-gravity mushroom from `?` blocks is gone.
+  10 s, +200 pts, HUD counter renamed `COINS` → `FIRE`). `?` blocks and hidden blocks pop
+  out a random mushroom instead of a coin: 50/50 red fire (`mushroom_red`, fire 10 s) or
+  blue low-gravity (`mushroom_blue`, ×0.5 gravity 12 s), +1000 pts on pickup.
+- **3× lucky blocks (2D levels)**: every level gets 2 extra `?` blocks for each
+  hand-placed one (seeded placement in empty spots above a floor, away from coins), so
+  there are 3× as many lucky blocks (e.g. 1-1: 43 → 129; levels 2–10: 30–57 each), and
+  3× as many hidden lucky blocks (6 → 18 per level).
 - **Fast-firing aliens (2D levels)**: each alien shot is one bullet (a single falling
   bomb); aliens fire every 900–1500 ms (3× slower than the earlier 300–500 ms burst, but
   still ~3× faster than the original 3–5 s cooldown; no cap on simultaneous bombs). Bombs
